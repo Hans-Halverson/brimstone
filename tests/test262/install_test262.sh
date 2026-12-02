@@ -7,7 +7,7 @@ TEST262_REPO_DIR="$CURRENT_DIR/test262"
 
 # Pinned commit hash of test262 repo that we test off of. Be sure to also update README.md.
 # Last updated on 2026-05-30
-TEST262_COMMIT_SHA="227d905513f790dec90858d04ddf8cf81326706f"
+TEST262_COMMIT_SHA="380d42b73e4b386bdd4364655ca130b03c3ba735"
 
 # Clone the test262 repo if it is not already present
 if [ ! -d "$TEST262_REPO_DIR" ]; then

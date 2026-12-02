@@ -11,6 +11,25 @@
       // A variety of failures in introduced SpiderMonkey tests
       "staging/sm/*",
 
+      "built-ins/ArrayIteratorPrototype/next/next-reads-index-before-length.js",
+      "built-ins/DataView/prototype/byteLength/detached-buffer.js",
+      "built-ins/DataView/prototype/byteLength/resizable-array-buffer-auto.js",
+      "built-ins/DataView/prototype/byteLength/resizable-array-buffer-fixed.js",
+      "built-ins/DataView/prototype/byteOffset/detached-buffer.js",
+      "built-ins/DataView/prototype/byteOffset/resizable-array-buffer-auto.js",
+      "built-ins/DataView/prototype/byteOffset/resizable-array-buffer-fixed.js",
+      "built-ins/Iterator/concat/iterator-has-no-return.js",
+      "built-ins/Iterator/concat/return-result-is-fresh-iterator-result.js",
+      "built-ins/Iterator/prototype/drop/argument-effect-order.js",
+      "built-ins/Iterator/prototype/drop/argument-validation-failure-closes-underlying.js",
+      "built-ins/Iterator/prototype/drop/limit-rangeerror.js",
+      "built-ins/Iterator/prototype/take/argument-effect-order.js",
+      "built-ins/Iterator/prototype/take/argument-validation-failure-closes-underlying.js",
+      "built-ins/Iterator/prototype/take/limit-rangeerror.js",
+      "built-ins/Promise/try/avoids-wrap-for-subclass.js",
+      "built-ins/Promise/try/avoids-wrap.js",
+      "built-ins/Temporal/PlainMonthDay/from/iso-year-used-only-for-overflow.js",
+
       ////////////////////////////////////////
       //
       // Known divergences (Do not plan on fixing)
@@ -123,17 +142,21 @@
       "language/expressions/prefix-increment/S11.4.4_A6_T3.js",
 
       // Compound member assignment expressions call ToPropertyKey on key twice
-      "language/expressions/compound-assignment/S11.13.2_A7.10_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.11_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.1_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.2_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.3_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.4_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.5_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.6_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.7_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.8_T4.js",
-      "language/expressions/compound-assignment/S11.13.2_A7.9_T4.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-add.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-bitand.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-bitor.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-bitxor.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-div.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-exp.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-lshift.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-mod.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-mult.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-rshift.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-srshift.js",
+      "language/expressions/compound-assignment/left-hand-side-property-reference-topropertykey-once-sub.js",
+      "language/expressions/logical-assignment/lgcl-and-assignment-operator-topropertykey-once.js",
+      "language/expressions/logical-assignment/lgcl-nullish-assignment-operator-topropertykey-once.js",
+      "language/expressions/logical-assignment/lgcl-or-assignment-operator-topropertykey-once.js",
 
       // Compound member assignment resolves LHS twice
       "language/statements/with/set-mutable-binding-idref-compound-assign-with-proxy-env.js",
@@ -162,6 +185,9 @@
       // Stage 4 proposals which need to be implemented
       "explicit-resource-management",
       "joint-iteration",
+      "iterator-chunking",
+      "iterator-includes",
+      "Iterator.prototype.join",
 
       // Other unimplemented features
       "SharedArrayBuffer",

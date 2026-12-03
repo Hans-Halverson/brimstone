@@ -688,8 +688,6 @@ impl PromiseConstructor {
             return type_error(cx, "Promise.try must be called on an object");
         }
 
-        let capability = PromiseCapability::new(cx, this_value)?;
-
         let callback = arguments.get(cx, 0);
 
         let mut callback_args = Vec::with_capacity(arguments.len().saturating_sub(1));
@@ -700,11 +698,13 @@ impl PromiseConstructor {
         let completion = call(cx, callback, cx.undefined(), &callback_args);
 
         match completion_value!(completion) {
-            Ok(value) => call_object(cx, capability.resolve(), cx.undefined(), &[value])?,
-            Err(error) => call_object(cx, capability.reject(), cx.undefined(), &[error])?,
-        };
-
-        Ok(capability.promise().as_value())
+            Ok(value) => Ok(promise_resolve(cx, this_value, value)?.as_value()),
+            Err(error) => {
+                let capability = PromiseCapability::new(cx, this_value)?;
+                call_object(cx, capability.reject(), cx.undefined(), &[error])?;
+                Ok(capability.promise().as_value())
+            }
+        }
     }}
 
     runtime_fn! {

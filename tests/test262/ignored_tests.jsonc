@@ -19,8 +19,6 @@
       "built-ins/Iterator/prototype/take/argument-effect-order.js",
       "built-ins/Iterator/prototype/take/argument-validation-failure-closes-underlying.js",
       "built-ins/Iterator/prototype/take/limit-rangeerror.js",
-      "built-ins/Promise/try/avoids-wrap-for-subclass.js",
-      "built-ins/Promise/try/avoids-wrap.js",
       "built-ins/Temporal/PlainMonthDay/from/iso-year-used-only-for-overflow.js",
 
       ////////////////////////////////////////

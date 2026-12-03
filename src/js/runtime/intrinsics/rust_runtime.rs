@@ -447,6 +447,7 @@ rust_runtime_functions!(
         IteratorPrototype_iterator_prototype_get_to_string_tag,
         IteratorPrototype::iterator_prototype_get_to_string_tag
     ),
+    (IteratorPrototype_join, IteratorPrototype::join),
     (IteratorPrototype_map, IteratorPrototype::map),
     (IteratorPrototype_reduce, IteratorPrototype::reduce),
     (IteratorPrototype_set_constructor, IteratorPrototype::set_constructor),

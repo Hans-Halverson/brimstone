@@ -15,6 +15,8 @@ use crate::{
         iterator::{get_iterator_direct, iterator_close, iterator_step_value},
         object_value::ObjectValue,
         realm::Realm,
+        string_value::StringValue,
+        to_string,
         type_utilities::{is_callable, to_boolean, to_integer_or_infinity, to_number},
     },
     runtime_fn,
@@ -34,6 +36,7 @@ impl IteratorPrototype {
             find     IteratorPrototype_find     (1),
             flat_map IteratorPrototype_flat_map (1),
             for_each IteratorPrototype_for_each (1),
+            join     IteratorPrototype_join     (1),
             map_     IteratorPrototype_map      (1),
             reduce   IteratorPrototype_reduce   (1),
             some     IteratorPrototype_some     (1),
@@ -221,6 +224,49 @@ impl IteratorPrototype {
             match result {
                 Err(_) => return iterator_close(cx, iterated.iterator, result),
                 Ok(_) => counter += 1,
+            }
+        }
+    }}
+
+    runtime_fn! {
+    /// Iterator.prototype.join (https://tc39.es/ecma262/#sec-iterator.prototype.join)
+    fn join(cx, this_value, arguments) {
+        let this_object = this_object(cx, this_value, "join")?;
+
+        macro_rules! iterator_close_on_err {
+            ($expr:expr) => {
+                match $expr {
+                    Ok(value) => value,
+                    Err(err_value) => return iterator_close(cx, this_object, Err(err_value)),
+                }
+            };
+        }
+
+        let separator_arg = arguments.get(cx, 0);
+        let separator = if separator_arg.is_undefined() {
+            cx.names.comma().as_string()
+        } else {
+            iterator_close_on_err!(to_string(cx, separator_arg))
+        };
+
+        let mut iterator = get_iterator_direct(cx, this_object)?;
+        let mut is_first = true;
+        let mut result = cx.names.empty_string().as_string();
+
+        loop {
+            let Some(value) = iterator_step_value(cx, &mut iterator)? else {
+                return Ok(result.as_value());
+            };
+
+            if is_first {
+                is_first = false;
+            } else {
+                result = iterator_close_on_err!(StringValue::concat(cx, result, separator));
+            }
+
+            if !value.is_nullish() {
+                let value_string = iterator_close_on_err!(to_string(cx, value));
+                result = iterator_close_on_err!(StringValue::concat(cx, result, value_string));
             }
         }
     }}

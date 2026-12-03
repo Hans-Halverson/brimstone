@@ -168,7 +168,6 @@
       "joint-iteration",
       "iterator-chunking",
       "iterator-includes",
-      "Iterator.prototype.join",
 
       // Other unimplemented features
       "SharedArrayBuffer",

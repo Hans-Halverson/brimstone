@@ -231,7 +231,7 @@ impl MathObject {
         let argument = arguments.get(cx, 0);
         let n = to_number(cx, argument)?;
 
-        if n.is_nan() || n.is_zero() || n.is_infinity() {
+        if n.is_nan() || n.is_zero() || n.is_infinite() {
             return Ok(n);
         }
 
@@ -280,7 +280,7 @@ impl MathObject {
                 continue;
             }
 
-            if n.is_infinity() {
+            if n.is_infinite() {
                 sum = Value::number(f64::INFINITY);
                 has_infinity = true;
                 continue;

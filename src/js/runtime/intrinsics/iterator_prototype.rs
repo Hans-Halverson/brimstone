@@ -1,4 +1,5 @@
 use crate::{
+    common::numeric::MAX_SAFE_INTEGER_F64,
     eval_err, intrinsic_methods, must,
     runtime::{
         Context, EvalResult, Handle, Value,
@@ -391,7 +392,8 @@ fn this_object(
     type_error(cx, &format!("Iterator.prototype.{method_name} must be called on an object"))
 }
 
-/// Verify the limit is a number, not NaN, and not negative. Close the underlying iterator if not.
+/// Verify the limit is a non-negative safe integer or infinity. Close the underlying iterator if
+/// not.
 fn validate_limit_argument(
     cx: Context,
     iterator: Handle<ObjectValue>,
@@ -408,6 +410,12 @@ fn validate_limit_argument(
     if limit.is_nan() {
         let error =
             range_error_value(cx, &format!("Iterator.prototype.{method_name} limit is NaN"))?;
+        return iterator_close_error(cx, iterator, eval_err!(error));
+    }
+
+    if limit.as_number() > MAX_SAFE_INTEGER_F64 && !limit.is_infinity() {
+        let error =
+            range_error_value(cx, &format!("Iterator.prototype.{method_name} limit is too large"))?;
         return iterator_close_error(cx, iterator, eval_err!(error));
     }
 

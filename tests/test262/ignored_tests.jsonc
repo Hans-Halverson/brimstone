@@ -13,12 +13,6 @@
 
       "built-ins/Iterator/concat/iterator-has-no-return.js",
       "built-ins/Iterator/concat/return-result-is-fresh-iterator-result.js",
-      "built-ins/Iterator/prototype/drop/argument-effect-order.js",
-      "built-ins/Iterator/prototype/drop/argument-validation-failure-closes-underlying.js",
-      "built-ins/Iterator/prototype/drop/limit-rangeerror.js",
-      "built-ins/Iterator/prototype/take/argument-effect-order.js",
-      "built-ins/Iterator/prototype/take/argument-validation-failure-closes-underlying.js",
-      "built-ins/Iterator/prototype/take/limit-rangeerror.js",
       "built-ins/Temporal/PlainMonthDay/from/iso-year-used-only-for-overflow.js",
 
       ////////////////////////////////////////

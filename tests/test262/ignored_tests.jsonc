@@ -167,7 +167,6 @@
       "explicit-resource-management",
       "joint-iteration",
       "iterator-chunking",
-      "iterator-includes",
 
       // Other unimplemented features
       "SharedArrayBuffer",

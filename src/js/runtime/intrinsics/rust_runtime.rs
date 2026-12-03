@@ -442,6 +442,7 @@ rust_runtime_functions!(
     (IteratorPrototype_find, IteratorPrototype::find),
     (IteratorPrototype_flat_map, IteratorPrototype::flat_map),
     (IteratorPrototype_for_each, IteratorPrototype::for_each),
+    (IteratorPrototype_includes, IteratorPrototype::includes),
     (IteratorPrototype_get_constructor, IteratorPrototype::get_constructor),
     (
         IteratorPrototype_iterator_prototype_get_to_string_tag,

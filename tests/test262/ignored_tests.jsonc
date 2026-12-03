@@ -11,8 +11,6 @@
       // A variety of failures in introduced SpiderMonkey tests
       "staging/sm/*",
 
-      "built-ins/Iterator/concat/iterator-has-no-return.js",
-      "built-ins/Iterator/concat/return-result-is-fresh-iterator-result.js",
       "built-ins/Temporal/PlainMonthDay/from/iso-year-used-only-for-overflow.js",
 
       ////////////////////////////////////////

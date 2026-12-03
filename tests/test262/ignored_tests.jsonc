@@ -190,7 +190,6 @@
       "Iterator.prototype.join",
 
       // Other unimplemented features
-      "SharedArrayBuffer",
       "Atomics",
       "Atomics.pause"
     ]

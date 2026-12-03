@@ -91,10 +91,13 @@ impl ArrayIteratorPrototype {
         let mut array_iterator = ArrayIteratorObject::cast_from_value(cx, this_value)?;
         let array = array_iterator.array();
 
-        // Early return if iterator is already done, before potential failure when checking length
+        // Early return if iterator is already done. Mutable state of the iterator must be read
+        // before reading the length, which could change the state of the iterator.
         if array_iterator.is_done {
             return Ok(create_iter_result_object(cx, cx.undefined(), true)?);
         }
+
+        let current_index = array_iterator.current_index;
 
         // Get the length of the underlying array-like or typed array
         let length = if array.is_typed_array() {
@@ -110,13 +113,12 @@ impl ArrayIteratorPrototype {
             length_of_array_like(cx, array)?
         };
 
-        let current_index = array_iterator.current_index as u64;
-        if array_iterator.is_done || current_index >= length {
+        if (current_index as u64) >= length {
             array_iterator.is_done = true;
             return Ok(create_iter_result_object(cx, cx.undefined(), true)?);
         }
 
-        array_iterator.current_index += 1;
+        array_iterator.current_index = current_index + 1;
 
         match array_iterator.kind {
             ArrayIteratorKind::Key => {
@@ -124,13 +126,13 @@ impl ArrayIteratorPrototype {
                 Ok(create_iter_result_object(cx, key, false)?)
             }
             ArrayIteratorKind::Value => {
-                let property_key = PropertyKey::from_u64_handle(cx, current_index)?;
+                let property_key = PropertyKey::from_u64_handle(cx, current_index as u64)?;
                 let value = array.get(cx, property_key, array.into())?;
                 Ok(create_iter_result_object(cx, value, false)?)
             }
             ArrayIteratorKind::KeyAndValue => {
                 let key = cx.number(current_index);
-                let property_key = PropertyKey::from_u64_handle(cx, current_index)?;
+                let property_key = PropertyKey::from_u64_handle(cx, current_index as u64)?;
                 let value = array.get(cx, property_key, array.into())?;
 
                 let result_pair = create_array_from_list(cx, &[key, value])?;

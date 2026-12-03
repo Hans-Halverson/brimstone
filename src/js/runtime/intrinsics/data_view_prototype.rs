@@ -85,7 +85,7 @@ impl DataViewPrototype {
         let data_view_record = make_data_view_with_buffer_witness_record(data_view);
 
         if is_view_out_of_bounds(&data_view_record) {
-            return type_error(cx, "DataView.prototype.byteLength DataView is out of bounds");
+            return Ok(cx.zero());
         }
 
         let byte_length = get_view_byte_length(&data_view_record);
@@ -100,7 +100,7 @@ impl DataViewPrototype {
         let data_view_record = make_data_view_with_buffer_witness_record(data_view);
 
         if is_view_out_of_bounds(&data_view_record) {
-            return type_error(cx, "DataView.prototype.byteOffset DataView is out of bounds");
+            return Ok(cx.zero());
         }
 
         Ok(cx.number(data_view.byte_offset()))

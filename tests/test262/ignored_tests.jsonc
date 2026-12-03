@@ -11,8 +11,6 @@
       // A variety of failures in introduced SpiderMonkey tests
       "staging/sm/*",
 
-      "built-ins/Temporal/PlainMonthDay/from/iso-year-used-only-for-overflow.js",
-
       ////////////////////////////////////////
       //
       // Known divergences (Do not plan on fixing)

@@ -601,6 +601,41 @@ where
     map_temporal_result(cx, positive_integer_result, err_prefix)
 }
 
+/// ToIntegerWithTruncation for a calendar year field.
+///
+/// temporal_rs limits years to i32 so we must truncate years to within this range. However there
+/// are places where the year is used to check for leap year status but not range checked, so we
+/// must preserve the leap year status instead of naively truncating to i32 limits.
+///
+/// This is possible since leap years in the Gregorian calendar repeat every 400 years. We map years
+/// outside the i32 range to a very large year (outside the temporal range) which preserves leap
+/// year status but will fail range checks.
+pub fn to_year_with_truncation(
+    cx: Context,
+    value: Handle<Value>,
+    err_prefix: &str,
+) -> EvalResult<i32> {
+    let number_value = to_number(cx, value)?;
+    let finite_value_result = FiniteF64::try_from(number_value.as_number());
+    let finite_value = map_temporal_result(cx, finite_value_result, err_prefix)?;
+
+    let year = finite_value.as_inner().trunc();
+    if year >= i32::MIN as f64 && year <= i32::MAX as f64 {
+        return Ok(year as i32);
+    }
+
+    // Map out of range years to a very large year that preserves leap year status
+    const OUT_OF_RANGE_BASE: i32 = 2_000_000_000;
+
+    let base = if year.is_sign_positive() {
+        OUT_OF_RANGE_BASE
+    } else {
+        -OUT_OF_RANGE_BASE
+    };
+
+    Ok(base + ((year % 400.0) as i32))
+}
+
 /// If BigInt is out of i128 range then use `i128::MAX` which will trigger a RangeError.
 pub fn clamp_epoch_nanos_to_i128(epoch_nanos: &BigInt) -> i128 {
     epoch_nanos.to_i128().unwrap_or(i128::MAX)
@@ -951,7 +986,7 @@ pub fn prepare_calendar_fields(
             CalendarField::Date(DateField::Year) if date_fields.contains(&DateField::Year) => {
                 let value = get(cx, object, cx.names.year())?;
                 if !value.is_undefined() {
-                    let converted_value = to_integer_with_truncation(cx, value, method_name)?;
+                    let converted_value = to_year_with_truncation(cx, value, method_name)?;
                     partial_date.year = Some(converted_value);
                 }
             }

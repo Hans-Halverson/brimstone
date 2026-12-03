@@ -33,6 +33,7 @@ impl IteratorPrototype {
         let mut builder = IntrinsicBuilder::new_object(cx, realm, Intrinsic::ObjectPrototype)?;
 
         intrinsic_methods!(cx, builder, {
+            chunks   IteratorPrototype_chunks   (1),
             drop     IteratorPrototype_drop     (1),
             every    IteratorPrototype_every    (1),
             filter   IteratorPrototype_filter   (1),
@@ -46,6 +47,7 @@ impl IteratorPrototype {
             some     IteratorPrototype_some     (1),
             take     IteratorPrototype_take     (1),
             to_array IteratorPrototype_to_array (0),
+            windows  IteratorPrototype_windows  (1),
         });
 
         // Iterator.prototype.constructor (https://tc39.es/ecma262/#sec-iterator.prototype.constructor)
@@ -88,6 +90,29 @@ impl IteratorPrototype {
         )?;
 
         Ok(cx.undefined())
+    }}
+
+    runtime_fn! {
+    /// Iterator.prototype.chunks (https://tc39.es/ecma262/#sec-iterator.prototype.chunks)
+    fn chunks(cx, this_value, arguments) {
+        let this_object = this_object(cx, this_value, "chunks")?;
+
+        let chunk_size_arg = arguments.get(cx, 0);
+
+        if !is_integral_number(*chunk_size_arg) {
+            let error = type_error(cx, "Iterator.prototype.chunks chunkSize must be an integer");
+            return iterator_close(cx, this_object, error);
+        }
+
+        let chunk_size = chunk_size_arg.as_number();
+        if chunk_size < 1.0 || chunk_size > (u32::MAX as f64) {
+            let error = range_error(cx, "Iterator.prototype.chunks chunkSize is out of range");
+            return iterator_close(cx, this_object, error);
+        }
+        let chunk_size = chunk_size as u32;
+
+        let iterator = get_iterator_direct(cx, this_object)?;
+        Ok(IteratorHelperObject::new_chunks(cx, &iterator, chunk_size)?.as_value())
     }}
 
     runtime_fn! {
@@ -461,6 +486,35 @@ impl IteratorPrototype {
     }}
 
     runtime_fn! {
+    /// Iterator.prototype.windows (https://tc39.es/ecma262/#sec-iterator.prototype.windows)
+    fn windows(cx, this_value, arguments) {
+        let this_object = this_object(cx, this_value, "windows")?;
+
+        let window_size_arg = arguments.get(cx, 0);
+        let undersized_arg = arguments.get(cx, 1);
+
+        if !is_integral_number(*window_size_arg) {
+            let error = type_error(cx, "Iterator.prototype.windows windowSize must be an integer");
+            return iterator_close(cx, this_object, error);
+        }
+
+        let window_size = window_size_arg.as_number();
+        if window_size < 1.0 || window_size > (u32::MAX as f64) {
+            let error = range_error(cx, "Iterator.prototype.windows windowSize is out of range");
+            return iterator_close(cx, this_object, error);
+        }
+        let window_size = window_size as u32;
+
+        let undersized = match validate_undersized_argument(cx, undersized_arg, "windows") {
+            Ok(undersized) => undersized,
+            Err(error) => return iterator_close(cx, this_object, Err(error)),
+        };
+
+        let iterator = get_iterator_direct(cx, this_object)?;
+        Ok(IteratorHelperObject::new_windows(cx, &iterator, window_size, undersized)?.as_value())
+    }}
+
+    runtime_fn! {
     /// get Iterator.prototype [ @@toStringTag ] (https://tc39.es/ecma262/#sec-get-iterator.prototype-%symbol.tostringtag%)
     fn iterator_prototype_get_to_string_tag(cx, _, _) {
         Ok(cx.names.iterator().as_string().as_value())
@@ -550,6 +604,39 @@ fn validate_callable_argument(
     }
 
     Ok(argument.as_object())
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Undersized {
+    OnlyFull,
+    AllowPartial,
+}
+
+fn validate_undersized_argument(
+    cx: Context,
+    argument: Handle<Value>,
+    method_name: &str,
+) -> EvalResult<Undersized> {
+    if argument.is_undefined() {
+        return Ok(Undersized::OnlyFull);
+    }
+
+    if argument.is_string() {
+        let flattened = argument.as_string().flatten()?;
+        if flattened.eq_str("only-full") {
+            return Ok(Undersized::OnlyFull);
+        } else if flattened.eq_str("allow-partial") {
+            return Ok(Undersized::AllowPartial);
+        }
+    }
+
+    type_error(
+        cx,
+        &format!(
+            "Iterator.prototype.{} undersized argument must be 'only-full' or 'allow-partial'",
+            method_name
+        ),
+    )
 }
 
 fn iterator_close_error<T>(

@@ -82,15 +82,10 @@ impl IteratorHelperPrototype {
         match object.generator_state() {
             // Error if the "generator" is already executing
             GeneratorState::Executing => {
-                return type_error(
-                    cx,
-                    "%IteratorHelperPrototype%.return generator is already executing",
-                );
+                type_error(cx, "%IteratorHelperPrototype%.return generator is already executing")
             }
             // On completion set the "generator" to completed and return the done result
-            GeneratorState::Completed => {
-                return Ok(create_iter_result_object(cx, cx.undefined(), true)?);
-            }
+            GeneratorState::Completed => Ok(create_iter_result_object(cx, cx.undefined(), true)?),
             // If "generator" has not yet started then close the underlying iterator and return done
             GeneratorState::SuspendedStart => {
                 object.set_generator_state(GeneratorState::Completed);
@@ -101,17 +96,20 @@ impl IteratorHelperPrototype {
                     iterator_close(cx, iterator_object, Ok(cx.undefined()))?;
                 }
 
-                return Ok(create_iter_result_object(cx, cx.undefined(), true)?);
+                Ok(create_iter_result_object(cx, cx.undefined(), true)?)
             }
-            GeneratorState::SuspendedYield => {}
+            GeneratorState::SuspendedYield => {
+                // Execute the return method for the specific iterator helper type
+                object.set_generator_state(GeneratorState::Executing);
+                let return_result = object.return_(cx);
+                object.set_generator_state(GeneratorState::Completed);
+
+                // Return method error is propagated but still completes the generator
+                return_result?;
+
+                Ok(create_iter_result_object(cx, cx.undefined(), true)?)
+            }
         }
-
-        // Execute the return method for the specific iterator helper type
-        object.set_generator_state(GeneratorState::Executing);
-        let return_result = object.return_(cx);
-        object.set_generator_state(GeneratorState::Completed);
-
-        return_result
     }}
 }
 

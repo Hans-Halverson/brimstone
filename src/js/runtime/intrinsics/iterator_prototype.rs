@@ -6,7 +6,7 @@ use crate::{
         abstract_operations::{call_object, setter_that_ignores_prototype_properties},
         alloc_error::AllocResult,
         array_object::create_array_from_list,
-        error::{range_error_value, type_error, type_error_value},
+        error::{range_error, range_error_value, type_error, type_error_value},
         intrinsic_builder::IntrinsicBuilder,
         intrinsics::{
             intrinsics::Intrinsic, iterator_helper_object::IteratorHelperObject,
@@ -17,7 +17,10 @@ use crate::{
         realm::Realm,
         string_value::StringValue,
         to_string,
-        type_utilities::{is_callable, to_boolean, to_integer_or_infinity, to_number},
+        type_utilities::{
+            is_callable, is_integral_number, same_value_zero, to_boolean, to_integer_or_infinity,
+            to_number,
+        },
     },
     runtime_fn,
 };
@@ -36,6 +39,7 @@ impl IteratorPrototype {
             find     IteratorPrototype_find     (1),
             flat_map IteratorPrototype_flat_map (1),
             for_each IteratorPrototype_for_each (1),
+            includes IteratorPrototype_includes (1),
             join     IteratorPrototype_join     (1),
             map_     IteratorPrototype_map      (1),
             reduce   IteratorPrototype_reduce   (1),
@@ -224,6 +228,59 @@ impl IteratorPrototype {
             match result {
                 Err(_) => return iterator_close(cx, iterated.iterator, result),
                 Ok(_) => counter += 1,
+            }
+        }
+    }}
+
+    runtime_fn! {
+    /// Iterator.prototype.includes (https://tc39.es/ecma262/#sec-iterator.prototype.includes)
+    fn includes(cx, this_value, arguments) {
+        let this_object = this_object(cx, this_value, "includes")?;
+
+        let search_element = arguments.get(cx, 0);
+        let from_index_arg = arguments.get(cx, 1);
+
+        let from_index = if from_index_arg.is_undefined() {
+            0.0
+        } else if !(is_integral_number(*from_index_arg) || from_index_arg.is_infinity()) {
+            let error = type_error(
+                cx,
+                "Iterator.prototype.includes fromIndex must be an integer or infinity",
+            );
+            return iterator_close(cx, this_object, error);
+        } else {
+            from_index_arg.as_number()
+        };
+
+        if from_index < 0.0 {
+            let error =
+                range_error(cx, "Iterator.prototype.includes fromIndex must be non-negative");
+            return iterator_close(cx, this_object, error);
+        } else if from_index > MAX_SAFE_INTEGER_F64 && from_index != f64::INFINITY {
+            let error = range_error(cx, "Iterator.prototype.includes fromIndex is too large");
+            return iterator_close(cx, this_object, error);
+        }
+
+        let mut iterator = get_iterator_direct(cx, this_object)?;
+        let mut num_skipped = 0.0;
+
+        loop {
+            let Some(value) = iterator_step_value(cx, &mut iterator)? else {
+                return Ok(cx.bool(false));
+            };
+
+            if num_skipped < from_index {
+                num_skipped += 1.0;
+                continue;
+            }
+
+            let has_found_element = match same_value_zero(value, search_element) {
+                Ok(is_same_value) => is_same_value,
+                Err(err_value) => return iterator_close(cx, this_object, Err(err_value.into())),
+            };
+
+            if has_found_element {
+                return iterator_close(cx, this_object, Ok(cx.bool(true)));
             }
         }
     }}

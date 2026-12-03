@@ -242,7 +242,7 @@ impl IteratorPrototype {
 
         let from_index = if from_index_arg.is_undefined() {
             0.0
-        } else if !(is_integral_number(*from_index_arg) || from_index_arg.is_infinity()) {
+        } else if !(is_integral_number(*from_index_arg) || from_index_arg.is_infinite()) {
             let error = type_error(
                 cx,
                 "Iterator.prototype.includes fromIndex must be an integer or infinity",
@@ -516,7 +516,7 @@ fn validate_limit_argument(
         return iterator_close_error(cx, iterator, eval_err!(error));
     }
 
-    if limit.as_number() > MAX_SAFE_INTEGER_F64 && !limit.is_infinity() {
+    if limit.as_number() > MAX_SAFE_INTEGER_F64 && !limit.is_infinite() {
         let error =
             range_error_value(cx, &format!("Iterator.prototype.{method_name} limit is too large"))?;
         return iterator_close_error(cx, iterator, eval_err!(error));

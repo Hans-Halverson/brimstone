@@ -226,7 +226,7 @@ runtime_fn! {
 fn is_finite(cx, _, arguments) {
     let argument = arguments.get(cx, 0);
     let num = to_number(cx, argument)?;
-    Ok(cx.bool(!num.is_nan() && !num.is_infinity()))
+    Ok(cx.bool(!num.is_nan() && !num.is_infinite()))
 }}
 
 runtime_fn! {

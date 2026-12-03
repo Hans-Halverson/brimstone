@@ -661,7 +661,7 @@ pub fn is_integral_number(value: Value) -> bool {
 
 #[inline]
 pub fn is_integral_double(value: Value) -> bool {
-    if !value.is_double() || value.is_nan() || value.is_infinity() {
+    if !value.is_double() || value.is_nan() || value.is_infinite() {
         return false;
     }
 
@@ -1024,7 +1024,7 @@ pub fn is_loosely_equal(
                     Ok(v1_handle.as_number() == number_v2.as_number())
                 }
                 HeapItemKind::BigIntValue => {
-                    if v1.is_nan() || v1.is_infinity() {
+                    if v1.is_nan() || v1.is_infinite() {
                         return Ok(false);
                     }
 
@@ -1117,7 +1117,7 @@ pub fn is_loosely_equal(
                     Ok(v1_number.as_number() == v2_handle.as_number())
                 }
                 HeapItemKind::BigIntValue => {
-                    if v2.is_nan() || v2.is_infinity() {
+                    if v2.is_nan() || v2.is_infinite() {
                         return Ok(false);
                     }
 

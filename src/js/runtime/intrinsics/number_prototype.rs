@@ -297,7 +297,7 @@ impl NumberPrototype {
             return Ok(cx.names.nan().as_string().as_value());
         } else if number_value.is_zero() {
             return Ok(cx.names.zero().as_string().as_value());
-        } else if number_value.is_infinity() {
+        } else if number_value.is_infinite() {
             return if number_value.as_number() == f64::INFINITY {
                 Ok(cx.names.infinity().as_string().as_value())
             } else {

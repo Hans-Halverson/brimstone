@@ -171,7 +171,7 @@ impl Value {
 
     /// Whether number is positive or negative infinity
     #[inline]
-    pub const fn is_infinity(&self) -> bool {
+    pub const fn is_infinite(&self) -> bool {
         // Set sign bit to check positive and negative infinity at the same time. Note that setting
         // sign bit will convert negative to positive infinity because doubles are bitwise negated.
         self.as_raw_bits() | (1 << 63) == POSITIVE_INFINITY

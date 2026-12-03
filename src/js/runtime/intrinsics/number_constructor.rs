@@ -91,7 +91,7 @@ impl NumberConstructor {
             return Ok(cx.bool(false));
         }
 
-        Ok(cx.bool(!value.is_nan() && !value.is_infinity()))
+        Ok(cx.bool(!value.is_nan() && !value.is_infinite()))
     }}
 
     runtime_fn! {

@@ -201,8 +201,8 @@ pub fn host_load_imported_module(
         }
     }
 
-    // Check if the module is a JSON module
     if let Some(attributes) = &module_request.attributes {
+        // Check if the module is a JSON module
         if attributes.has_attribute_with_value("type", "json") {
             let json_value = parse_json_file_at_path(cx, new_module_path.as_path())?;
             let json_module = SyntheticModule::new_default_export(cx, realm, json_value)?;
@@ -211,6 +211,18 @@ pub fn host_load_imported_module(
             cx.insert_module(module_cache_key, json_module.as_dyn_module())?;
 
             return Ok(json_module.as_dyn_module());
+        }
+
+        // Check if the module is a text module
+        if attributes.has_attribute_with_value("type", "text") {
+            let source_string = read_file_at_path(cx, new_module_path.as_path())?;
+            let text_module =
+                SyntheticModule::new_default_export(cx, realm, source_string.as_value())?;
+
+            // Cache the text module
+            cx.insert_module(module_cache_key, text_module.as_dyn_module())?;
+
+            return Ok(text_module.as_dyn_module());
         }
     }
 
@@ -255,12 +267,17 @@ pub fn host_load_imported_module(
     Ok(module.as_dyn_module())
 }
 
-fn parse_json_file_at_path(mut cx: Context, path: &Path) -> EvalResult<Handle<Value>> {
+fn parse_json_file_at_path(cx: Context, path: &Path) -> EvalResult<Handle<Value>> {
     // Read the contents of the file into the heap
-    let file_contents = match Source::new_from_file(path.to_str().unwrap()) {
-        Ok(source) => cx.alloc_wtf8_string(&source.contents)?,
-        Err(error) => return syntax_parse_error(cx, &error),
-    };
+    let file_contents = read_file_at_path(cx, path)?;
 
     json_parse(cx, file_contents.as_value(), cx.undefined())
+}
+
+fn read_file_at_path(mut cx: Context, path: &Path) -> EvalResult<Handle<FlatString>> {
+    // Read the contents of the file into the heap
+    match Source::new_from_file(path.to_str().unwrap()) {
+        Ok(source) => cx.alloc_wtf8_string(&source.contents),
+        Err(error) => syntax_parse_error(cx, &error),
+    }
 }

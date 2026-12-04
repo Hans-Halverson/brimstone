@@ -39,6 +39,7 @@ pub enum CommonShape {
     TypeError,
     URIError,
     AggregateError,
+    SuppressedError,
     /// An unmapped arguments object: { length, @@iterator, callee }.
     UnmappedArguments,
     /// A mapped arguments object: { length, @@iterator, callee }.
@@ -226,6 +227,14 @@ impl CommonShapes {
                     HeapItemKind::ErrorObject,
                     Intrinsic::AggregateErrorPrototype,
                     &[(cx.names.errors(), non_enum)],
+                ),
+                CommonShape::SuppressedError => (
+                    HeapItemKind::ErrorObject,
+                    Intrinsic::SuppressedErrorPrototype,
+                    &[
+                        (cx.names.error_(), non_enum),
+                        (cx.names.suppressed(), non_enum),
+                    ],
                 ),
                 CommonShape::UnmappedArguments => (
                     HeapItemKind::UnmappedArgumentsObject,

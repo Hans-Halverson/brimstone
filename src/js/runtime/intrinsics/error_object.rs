@@ -103,6 +103,28 @@ impl ErrorObject {
         Ok(error_object)
     }
 
+    /// SuppressedError Objects (https://tc39.es/ecma262/#sec-suppressederror-objects)
+    pub fn new_suppressed(
+        cx: Context,
+        error: Handle<Value>,
+        suppressed: Handle<Value>,
+    ) -> AllocResult<Handle<ErrorObject>> {
+        let mut error_object = ObjectBuilder::<ErrorObject>::new(cx)
+            .common_shape(CommonShape::SuppressedError)?
+            .build()?
+            .to_handle();
+
+        error_object.is_stack_overflow = false;
+
+        Self::initialize_stack_trace(cx, error_object, /* skip_current_frame */ true)?;
+
+        error_object
+            .as_object()
+            .init_inline_properties(&[error, suppressed]);
+
+        Ok(error_object)
+    }
+
     fn initialize_stack_trace(
         cx: Context,
         mut error: Handle<ErrorObject>,

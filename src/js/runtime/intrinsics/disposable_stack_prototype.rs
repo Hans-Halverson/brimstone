@@ -2,9 +2,7 @@ use crate::{
     completion_value, eval_err, intrinsic_methods,
     runtime::{
         Context, EvalResult, Handle, Value,
-        abstract_operations::{
-            call, call_object, create_non_enumerable_data_property_or_throw, get_method,
-        },
+        abstract_operations::{call, call_object, get_method},
         alloc_error::AllocResult,
         builtin_function::BuiltinFunction,
         collections::BsVecField,
@@ -12,11 +10,11 @@ use crate::{
         intrinsic_builder::IntrinsicBuilder,
         intrinsics::{
             disposable_stack_object::{DisposableResource, DisposableStackObject},
+            error_object::ErrorObject,
             intrinsics::Intrinsic,
             rust_runtime::RuntimeFunction,
         },
         object_value::ObjectValue,
-        ordinary_object::ordinary_object_create,
         realm::Realm,
         type_utilities::is_callable,
     },
@@ -137,21 +135,7 @@ impl DisposableStackPrototype {
             if let Err(error) = completion_value!(call_object(cx, method, receiver, &[])) {
                 if let Err(prev_error) = completion_value!(result_completion) {
                     // If there was a previous error wrap in a SuppressedError object
-                    // TODO: Use the SuppressedError constructor
-                    let suppressed_error = ordinary_object_create(cx)?;
-                    create_non_enumerable_data_property_or_throw(
-                        cx,
-                        suppressed_error,
-                        cx.names.error(),
-                        error,
-                    )?;
-                    create_non_enumerable_data_property_or_throw(
-                        cx,
-                        suppressed_error,
-                        cx.names.suppressed(),
-                        prev_error,
-                    )?;
-
+                    let suppressed_error = ErrorObject::new_suppressed(cx, error, prev_error)?;
                     result_completion = eval_err!(suppressed_error.as_value());
                 } else {
                     // If this is the first error store it to be returned

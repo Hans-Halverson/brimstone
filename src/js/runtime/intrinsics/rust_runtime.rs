@@ -65,6 +65,7 @@ use crate::{
             string_constructor::StringConstructor,
             string_iterator_object::StringIteratorPrototype,
             string_prototype::StringPrototype,
+            suppressed_error_constructor::SuppressedErrorConstructor,
             symbol_constructor::SymbolConstructor,
             symbol_prototype::SymbolPrototype,
             temporal::{
@@ -995,6 +996,7 @@ rust_runtime_functions!(
     (StringPrototype_strike, StringPrototype::strike),
     (StringPrototype_sub, StringPrototype::sub),
     (StringPrototype_sup, StringPrototype::sup),
+    (SuppressedErrorConstructor_construct, SuppressedErrorConstructor::construct),
     (SymbolConstructor_construct, SymbolConstructor::construct),
     (SymbolConstructor_for_, SymbolConstructor::for_),
     (SymbolConstructor_key_for, SymbolConstructor::key_for),

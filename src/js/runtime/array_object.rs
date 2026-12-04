@@ -5,6 +5,7 @@ use crate::{
         abstract_operations::{construct, create_data_property_or_throw, get_function_realm},
         alloc_error::AllocResult,
         array_properties::{DenseArrayProperties, MAX_DENSE_ARRAY_LENGTH},
+        collections::vec::ValueVec,
         common_shapes::CommonShape,
         error::{range_error, type_error},
         gc::{HeapItem, HeapItemKind, HeapVisitor},
@@ -442,6 +443,29 @@ pub fn create_array_from_list(
 
     for (index, element) in elements.iter().enumerate() {
         create_dense_data_property(cx, array.into(), index as u64, *element)?;
+    }
+
+    Ok(array)
+}
+
+/// CreateArrayFromList but modified to work on a circular buffer represented by a ValueVec and a
+/// start index within that buffer.
+pub fn create_array_from_circular_buffer(
+    cx: Context,
+    buffer: Handle<ValueVec>,
+    start_index: usize,
+) -> AllocResult<Handle<ArrayObject>> {
+    // TODO: Handle lengths out of u32 range
+    let array = must_a!(array_create(cx, buffer.len() as u64, None));
+
+    for i in 0..buffer.len() {
+        let index = (start_index + i) % buffer.len();
+        create_dense_data_property(
+            cx,
+            array.into(),
+            i as u64,
+            buffer.as_slice()[index].to_handle(cx),
+        )?;
     }
 
     Ok(array)

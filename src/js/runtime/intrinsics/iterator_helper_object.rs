@@ -4,11 +4,12 @@ use crate::{
         Context, EvalResult, Handle, HeapPtr, Value,
         abstract_operations::{call, call_object},
         alloc_error::AllocResult,
-        collections::array::ValueArray,
+        array_object::{create_array_from_circular_buffer, create_array_from_list},
+        collections::{BsVecField, VecInstance, array::ValueArray, vec::ValueVec},
         error::type_error,
         gc::{HeapItem, HeapVisitor},
         generator_object::GeneratorState,
-        intrinsics::intrinsics::Intrinsic,
+        intrinsics::{intrinsics::Intrinsic, iterator_prototype::Undersized},
         iterator::{
             HeapIterator, Iterator, create_iter_result_object, get_iterator_direct,
             get_iterator_flattenable, iterator_close, iterator_step, iterator_step_value,
@@ -38,6 +39,8 @@ enum IteratorHelperState {
     Filter(FilterHelper),
     Map(MapHelper),
     FlatMap(FlatMapHelper),
+    Chunks(ChunksHelper),
+    Windows(WindowsHelper),
     Concat(ConcatHelper),
 }
 
@@ -72,6 +75,21 @@ struct FlatMapHelper {
     mapper: HeapPtr<ObjectValue>,
     inner_iterator: Option<(HeapPtr<ObjectValue>, Value)>,
     counter: u64,
+}
+
+/// Iterator helper for the chunks method. Contains the chunk size.
+struct ChunksHelper {
+    chunk_size: u32,
+}
+
+/// Iterator helper for the windows method. Contains the window size, whether undersized windows
+/// are allowed, and the current window. The current window is stored as a ValueVec used as a
+/// circular buffer with a start index.
+struct WindowsHelper {
+    window_size: u32,
+    start_index: u32,
+    undersized: Undersized,
+    window: HeapPtr<ValueVec>,
 }
 
 /// Iterator helper for the `Iterator.concat` method. Contains an array of iterable objects as well
@@ -150,6 +168,35 @@ impl IteratorHelperObject {
             inner_iterator: None,
             counter: 0,
         });
+        Ok(object)
+    }
+
+    pub fn new_chunks(
+        cx: Context,
+        iterator: &Iterator,
+        chunk_size: u32,
+    ) -> AllocResult<Handle<IteratorHelperObject>> {
+        let mut object = Self::new(cx, Some(iterator))?;
+        object.state = IteratorHelperState::Chunks(ChunksHelper { chunk_size });
+        Ok(object)
+    }
+
+    pub fn new_windows(
+        cx: Context,
+        iterator: &Iterator,
+        window_size: u32,
+        undersized: Undersized,
+    ) -> AllocResult<Handle<IteratorHelperObject>> {
+        let window = ValueVec::new_initial(cx)?.to_handle();
+
+        let mut object = Self::new(cx, Some(iterator))?;
+        object.state = IteratorHelperState::Windows(WindowsHelper {
+            window_size,
+            undersized,
+            start_index: 0,
+            window: *window,
+        });
+
         Ok(object)
     }
 
@@ -235,6 +282,30 @@ impl IteratorHelperObject {
         }
     }
 
+    fn as_chunks_helper(&self) -> Option<&ChunksHelper> {
+        if let IteratorHelperState::Chunks(helper) = &self.state {
+            Some(helper)
+        } else {
+            None
+        }
+    }
+
+    fn as_windows_helper(&self) -> Option<&WindowsHelper> {
+        if let IteratorHelperState::Windows(helper) = &self.state {
+            Some(helper)
+        } else {
+            None
+        }
+    }
+
+    fn as_windows_helper_mut(&mut self) -> Option<&mut WindowsHelper> {
+        if let IteratorHelperState::Windows(helper) = &mut self.state {
+            Some(helper)
+        } else {
+            None
+        }
+    }
+
     fn as_concat_helper(&self) -> Option<&ConcatHelper> {
         if let IteratorHelperState::Concat(helper) = &self.state {
             Some(helper)
@@ -283,6 +354,8 @@ impl Handle<IteratorHelperObject> {
             IteratorHelperState::Filter(_) => self.next_filter(cx, is_start),
             IteratorHelperState::Map(_) => self.next_map(cx, is_start),
             IteratorHelperState::FlatMap(_) => self.next_flat_map(cx),
+            IteratorHelperState::Chunks(_) => self.next_chunks(cx),
+            IteratorHelperState::Windows(_) => self.next_windows(cx),
             IteratorHelperState::Concat(_) => self.next_concat(cx),
         }
     }
@@ -311,6 +384,13 @@ impl Handle<IteratorHelperObject> {
                 } else {
                     Ok(cx.undefined())
                 }
+            }
+            // Chunks and windows may yield one last time after the underlying iterator is
+            // exhausted. Do not close the exhausted iterator in this state.
+            IteratorHelperState::Chunks(_) | IteratorHelperState::Windows(_)
+                if self.iterator.as_ref().unwrap().is_done =>
+            {
+                Ok(cx.undefined())
             }
             // All other iterators have a single underlying iterator to close
             _ => iterator_close(cx, self.iterator_object().unwrap(), Ok(cx.undefined())),
@@ -568,6 +648,120 @@ impl Handle<IteratorHelperObject> {
         }
     }
 
+    fn next_chunks(&mut self, cx: Context) -> EvalResult<Option<Handle<ObjectValue>>> {
+        let chunk_size = self.as_chunks_helper().unwrap().chunk_size;
+
+        let mut iterator = self.iterator(cx).unwrap();
+
+        // Resuming after the final undersized chunk was yielded, so immediately complete without
+        // stepping the exhausted iterator again.
+        if iterator.is_done {
+            return Ok(None);
+        }
+
+        let mut chunk = vec![];
+
+        loop {
+            match self.iterator_step_value(cx, &mut iterator)? {
+                None => {
+                    if chunk.is_empty() {
+                        return Ok(None);
+                    } else {
+                        // Last chunk is yielded even if smaller than the chunk size
+                        let chunk_array = create_array_from_list(cx, &chunk)?;
+                        return Ok(Some(
+                            create_iter_result_object(cx, chunk_array.as_value(), false)?
+                                .as_object(),
+                        ));
+                    }
+                }
+                Some(value) => {
+                    chunk.push(value);
+
+                    // Yield chunks when they reach the chunk size
+                    if chunk.len() == (chunk_size as usize) {
+                        let chunk_array = create_array_from_list(cx, &chunk)?;
+                        return Ok(Some(
+                            create_iter_result_object(cx, chunk_array.as_value(), false)?
+                                .as_object(),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    fn next_windows(&mut self, cx: Context) -> EvalResult<Option<Handle<ObjectValue>>> {
+        let helper = self.as_windows_helper().unwrap();
+        let mut window = helper.window.to_handle();
+        let window_size = helper.window_size;
+        let undersized = helper.undersized;
+
+        let mut iterator = self.iterator(cx).unwrap();
+
+        // Resuming after the final undersized window was yielded, so immediately complete without
+        // stepping the exhausted iterator again.
+        if iterator.is_done {
+            return Ok(None);
+        }
+
+        loop {
+            match self.iterator_step_value(cx, &mut iterator)? {
+                None => {
+                    // Last undersized window is yielded only if allowing partial windows
+                    if undersized == Undersized::AllowPartial
+                        && window.len() != 0
+                        && window.len() < (window_size as usize)
+                    {
+                        let start_index = self.as_windows_helper().unwrap().start_index;
+                        let window_array =
+                            create_array_from_circular_buffer(cx, window, start_index as usize)?;
+
+                        return Ok(Some(
+                            create_iter_result_object(cx, window_array.as_value(), false)?
+                                .as_object(),
+                        ));
+                    } else {
+                        return Ok(None);
+                    }
+                }
+                Some(value) => {
+                    let start_index = if window.len() < (window_size as usize) {
+                        // Still growing window, so append the new element to the end
+                        WindowField(*self)
+                            .maybe_grow_for_push(cx)?
+                            .push_without_growing(*value);
+
+                        // Window vector may have grown so update the handle
+                        window.replace(self.as_windows_helper().unwrap().window);
+
+                        0
+                    } else {
+                        // Window is full, write over the oldest element and increment the window
+                        // indices.
+                        let old_start_index = self.as_windows_helper().unwrap().start_index;
+                        let new_start_index = (old_start_index + 1) % window_size;
+
+                        self.as_windows_helper_mut().unwrap().start_index = new_start_index;
+                        window.as_mut_slice()[old_start_index as usize] = *value;
+
+                        new_start_index
+                    };
+
+                    // Yield window when it is full
+                    if window.len() == (window_size as usize) {
+                        let window_array =
+                            create_array_from_circular_buffer(cx, window, start_index as usize)?;
+                        return Ok(Some(
+                            create_iter_result_object(cx, window_array.as_value(), false)?
+                                .as_object(),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
     fn next_concat(&mut self, cx: Context) -> EvalResult<Option<Handle<ObjectValue>>> {
         let (iterables, iterator_methods) = {
             let helper = self.as_concat_helper().unwrap();
@@ -618,6 +812,20 @@ impl Handle<IteratorHelperObject> {
     }
 }
 
+pub struct WindowField(Handle<IteratorHelperObject>);
+
+impl BsVecField<ValueVec> for WindowField {
+    fn get(&self) -> HeapPtr<ValueVec> {
+        self.0.as_windows_helper().unwrap().window
+    }
+
+    fn set_new(&mut self, cx: Context, capacity: usize) -> AllocResult<HeapPtr<ValueVec>> {
+        let window = ValueVec::new(cx, capacity)?;
+        self.0.as_windows_helper_mut().unwrap().window = window;
+        Ok(window)
+    }
+}
+
 impl HeapItem for IteratorHelperObject {
     fn byte_size(iterator_helper_object: HeapPtr<Self>) -> usize {
         iterator_helper_object.object_byte_size()
@@ -641,11 +849,16 @@ impl HeapItem for IteratorHelperObject {
                     visitor.visit_value(next_method);
                 }
             }
+            IteratorHelperState::Windows(helper) => {
+                visitor.visit_pointer(&mut helper.window);
+            }
             IteratorHelperState::Concat(helper) => {
                 visitor.visit_pointer(&mut helper.iterables);
                 visitor.visit_pointer(&mut helper.iterator_methods);
             }
-            IteratorHelperState::Drop(_) | IteratorHelperState::Take(_) => {}
+            IteratorHelperState::Drop(_)
+            | IteratorHelperState::Take(_)
+            | IteratorHelperState::Chunks(_) => {}
         }
     }
 }

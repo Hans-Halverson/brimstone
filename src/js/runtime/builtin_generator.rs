@@ -1,4 +1,3 @@
-use crate::runtime::promise_object::PromiseObject;
 use crate::{
     if_abrupt_reject_promise,
     runtime::{
@@ -6,8 +5,13 @@ use crate::{
         abstract_operations::call_object,
         alloc_error::AllocResult,
         gc::{HeapItem, HeapVisitor},
-        intrinsics::array_from_async_generator::{ArrayFromAsyncGenerator, ArrayFromAsyncState},
-        promise_object::{PromiseCapability, resolve},
+        intrinsics::{
+            array_from_async_generator::{ArrayFromAsyncGenerator, ArrayFromAsyncState},
+            async_dispose_resources_generator::{
+                AsyncDisposeResourcesGenerator, AsyncDisposeResourcesState,
+            },
+        },
+        promise_object::{PromiseCapability, PromiseObject, resolve},
         shape::Shape,
     },
 };
@@ -30,6 +34,11 @@ pub enum BuiltinGeneratorState {
         /// Promise capability for the result of Array.fromAsync
         capability: HeapPtr<PromiseCapability>,
         state: ArrayFromAsyncState,
+    },
+    AsyncDisposeResources {
+        /// Promise capability for the result of async DisposeResources
+        capability: HeapPtr<PromiseCapability>,
+        state: AsyncDisposeResourcesState,
     },
 }
 
@@ -60,6 +69,14 @@ impl BuiltinGenerator {
         match &self.state {
             BuiltinGeneratorState::ArrayFromAsync { capability, state } => {
                 ArrayFromAsyncGenerator::resume(cx, capability.to_handle(), completion, state)
+            }
+            BuiltinGeneratorState::AsyncDisposeResources { capability, state } => {
+                AsyncDisposeResourcesGenerator::resume(
+                    cx,
+                    capability.to_handle(),
+                    completion,
+                    state,
+                )
             }
         }
     }
@@ -102,6 +119,10 @@ impl HeapItem for BuiltinGenerator {
 
         match &mut builtin_generator.state {
             BuiltinGeneratorState::ArrayFromAsync { capability, state } => {
+                visitor.visit_pointer(capability);
+                state.visit_pointers(visitor);
+            }
+            BuiltinGeneratorState::AsyncDisposeResources { capability, state } => {
                 visitor.visit_pointer(capability);
                 state.visit_pointers(visitor);
             }

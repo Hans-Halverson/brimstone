@@ -33,12 +33,13 @@ use crate::{
         intrinsics::{
             array_buffer_object::ArrayBufferObject,
             array_iterator_object::ArrayIteratorObject,
+            async_disposable_stack_object::{AsyncDisposableStackObject, DisposableResourceVec},
             async_from_sync_iterator_object::AsyncFromSyncIteratorObject,
             bigint_object::BigIntObject,
             boolean_object::BooleanObject,
             data_view_object::DataViewObject,
             date_object::DateObject,
-            disposable_stack_object::{DisposableResourceVec, DisposableStackObject},
+            disposable_stack_object::{DisposableStackObject, SyncDisposableResourceVec},
             error_object::ErrorObject,
             finalization_registry_object::{FinalizationRegistryCells, FinalizationRegistryObject},
             iterator_helper_object::IteratorHelperObject,
@@ -227,6 +228,7 @@ register_heap_items!(
     (WeakMapObject),
     (FinalizationRegistryObject),
     (DisposableStackObject),
+    (AsyncDisposableStackObject),
     (PromiseObject),
     (ClosureObject),
     (GeneratorObject),
@@ -325,6 +327,7 @@ register_heap_items!(
     (PropertyDefinitionVec),
     (PrototypeObjectChildrenShapesVec),
     (DisposableResourceVec),
+    (SyncDisposableResourceVec),
 );
 
 impl HeapItemKind {

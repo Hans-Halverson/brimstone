@@ -141,6 +141,7 @@ impl ShapeRegistry {
         ordinary_object_shape!(HeapItemKind::WeakMapObject);
         ordinary_object_shape!(HeapItemKind::FinalizationRegistryObject);
         ordinary_object_shape!(HeapItemKind::DisposableStackObject);
+        ordinary_object_shape!(HeapItemKind::AsyncDisposableStackObject);
         ordinary_object_shape!(HeapItemKind::PromiseObject);
         ordinary_object_shape!(HeapItemKind::ClosureObject);
         ordinary_object_shape!(HeapItemKind::GeneratorObject);
@@ -243,6 +244,7 @@ impl ShapeRegistry {
         non_object_heap_item_shape!(HeapItemKind::PropertyDefinitionVec);
         non_object_heap_item_shape!(HeapItemKind::PrototypeObjectChildrenShapesVec);
         non_object_heap_item_shape!(HeapItemKind::DisposableResourceVec);
+        non_object_heap_item_shape!(HeapItemKind::SyncDisposableResourceVec);
 
         Ok(base_shapes)
     }

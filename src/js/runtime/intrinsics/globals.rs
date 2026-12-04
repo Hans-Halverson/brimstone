@@ -115,6 +115,7 @@ pub fn set_default_global_bindings(cx: Context, realm: Handle<Realm>) -> EvalRes
         intrinsic_prop!(cx.names.aggregate_error(), AggregateErrorConstructor);
         intrinsic_prop!(cx.names.array_buffer(), ArrayBufferConstructor);
         intrinsic_prop!(cx.names.array(), ArrayConstructor);
+        intrinsic_prop!(cx.names.async_disposable_stack(), AsyncDisposableStackConstructor);
         intrinsic_prop!(cx.names.bigint(), BigIntConstructor);
         intrinsic_prop!(cx.names.big_int64_array(), BigInt64ArrayConstructor);
         intrinsic_prop!(cx.names.big_uint64_array(), BigUInt64ArrayConstructor);

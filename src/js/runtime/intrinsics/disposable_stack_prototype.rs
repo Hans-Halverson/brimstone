@@ -9,7 +9,7 @@ use crate::{
         error::{reference_error, type_error},
         intrinsic_builder::IntrinsicBuilder,
         intrinsics::{
-            disposable_stack_object::{DisposableResource, DisposableStackObject},
+            disposable_stack_object::{DisposableStackObject, SyncDisposableResource},
             error_object::ErrorObject,
             intrinsics::Intrinsic,
             rust_runtime::RuntimeFunction,
@@ -80,7 +80,7 @@ impl DisposableStackPrototype {
         this_stack
             .stack_field()
             .maybe_grow_for_push(cx)?
-            .push_without_growing(DisposableResource {
+            .push_without_growing(SyncDisposableResource {
                 dispose_method: *invoke_dispose,
                 resource_value: None,
             });
@@ -103,7 +103,7 @@ impl DisposableStackPrototype {
         this_stack
             .stack_field()
             .maybe_grow_for_push(cx)?
-            .push_without_growing(DisposableResource {
+            .push_without_growing(SyncDisposableResource {
                 dispose_method: *on_dispose.as_object(),
                 resource_value: None,
             });
@@ -195,7 +195,7 @@ impl DisposableStackPrototype {
         this_stack
             .stack_field()
             .maybe_grow_for_push(cx)?
-            .push_without_growing(DisposableResource {
+            .push_without_growing(SyncDisposableResource {
                 dispose_method: *dispose_method,
                 resource_value: Some(*value.as_object()),
             });

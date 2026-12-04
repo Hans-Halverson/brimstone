@@ -34,6 +34,8 @@ use crate::{
             data_view_prototype::DataViewPrototype,
             date_constructor::DateConstructor,
             date_prototype::DatePrototype,
+            disposable_stack_constructor::DisposableStackConstructor,
+            disposable_stack_prototype::DisposableStackPrototype,
             error_constructor::ErrorConstructor,
             error_prototype::ErrorPrototype,
             finalization_registry_constructor::FinalizationRegistryConstructor,
@@ -146,6 +148,8 @@ pub enum Intrinsic {
     DatePrototype,
     DataViewConstructor,
     DataViewPrototype,
+    DisposableStackConstructor,
+    DisposableStackPrototype,
     DurationConstructor,
     DurationPrototype,
     ErrorConstructor,
@@ -377,6 +381,7 @@ impl Intrinsics {
         register_intrinsic_pair!(WeakSetPrototype, WeakSetConstructor);
         register_intrinsic_pair!(WeakMapPrototype, WeakMapConstructor);
         register_intrinsic_pair!(FinalizationRegistryPrototype, FinalizationRegistryConstructor);
+        register_intrinsic_pair!(DisposableStackPrototype, DisposableStackConstructor);
 
         // Properties of basic intrinsics
         handle_scope!(cx, {

@@ -80,6 +80,8 @@ mod set_prototype;
 pub mod string_constructor;
 pub mod string_iterator_object;
 pub mod string_prototype;
+pub mod suppressed_error_constructor;
+mod suppressed_error_prototype;
 pub mod symbol_constructor;
 pub mod symbol_object;
 mod symbol_prototype;

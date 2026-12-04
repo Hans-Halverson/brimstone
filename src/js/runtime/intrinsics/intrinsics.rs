@@ -73,6 +73,8 @@ use crate::{
             string_constructor::StringConstructor,
             string_iterator_object::StringIteratorPrototype,
             string_prototype::StringPrototype,
+            suppressed_error_constructor::SuppressedErrorConstructor,
+            suppressed_error_prototype::SuppressedErrorPrototype,
             symbol_constructor::SymbolConstructor,
             symbol_prototype::SymbolPrototype,
             temporal::{
@@ -223,6 +225,8 @@ pub enum Intrinsic {
     StringConstructor,
     StringIteratorPrototype,
     StringPrototype,
+    SuppressedErrorConstructor,
+    SuppressedErrorPrototype,
     SymbolConstructor,
     SymbolPrototype,
     SyntaxErrorConstructor,
@@ -411,6 +415,7 @@ impl Intrinsics {
         register_intrinsic_pair!(EvalErrorPrototype, EvalErrorConstructor);
         register_intrinsic_pair!(RangeErrorPrototype, RangeErrorConstructor);
         register_intrinsic_pair!(ReferenceErrorPrototype, ReferenceErrorConstructor);
+        register_intrinsic_pair!(SuppressedErrorPrototype, SuppressedErrorConstructor);
         register_intrinsic_pair!(SyntaxErrorPrototype, SyntaxErrorConstructor);
         register_intrinsic_pair!(TypeErrorPrototype, TypeErrorConstructor);
         register_intrinsic_pair!(URIErrorPrototype, URIErrorConstructor);

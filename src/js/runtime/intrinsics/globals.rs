@@ -121,6 +121,7 @@ pub fn set_default_global_bindings(cx: Context, realm: Handle<Realm>) -> EvalRes
         intrinsic_prop!(cx.names.boolean(), BooleanConstructor);
         intrinsic_prop!(cx.names.data_view(), DataViewConstructor);
         intrinsic_prop!(cx.names.date(), DateConstructor);
+        intrinsic_prop!(cx.names.disposable_stack(), DisposableStackConstructor);
         intrinsic_prop!(cx.names.error(), ErrorConstructor);
         intrinsic_prop!(cx.names.eval_error(), EvalErrorConstructor);
         intrinsic_prop!(cx.names.finalization_registry(), FinalizationRegistryConstructor);

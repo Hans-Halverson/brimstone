@@ -98,6 +98,7 @@ builtin_names!(
     (boolean, "Boolean"),
     (data_view, "DataView"),
     (date, "Date"),
+    (disposable_stack, "DisposableStack"),
     (duration, "Duration"),
     (error, "Error"),
     (eval_error, "EvalError"),
@@ -164,6 +165,7 @@ builtin_names!(
     (acos, "acos"),
     (acosh, "acosh"),
     (add, "add"),
+    (adopt, "adopt"),
     (all, "all"),
     (all_settled, "allSettled"),
     (alphabet, "alphabet"),
@@ -176,6 +178,7 @@ builtin_names!(
     (asin, "asin"),
     (asinh, "asinh"),
     (assign, "assign"),
+    (async_dispose, "asyncDispose"),
     (async_iterator, "asyncIterator"),
     (at, "at"),
     (atan, "atan"),
@@ -225,6 +228,7 @@ builtin_names!(
     (decode_uri, "decodeURI"),
     (decode_uri_component, "decodeURIComponent"),
     (default, "default"),
+    (defer, "defer"),
     (define_properties, "defineProperties"),
     (define_property, "defineProperty"),
     (delete, "delete"),
@@ -235,6 +239,8 @@ builtin_names!(
     (difference, "difference"),
     (direction, "direction"),
     (disambiguation, "disambiguation"),
+    (dispose, "dispose"),
+    (disposed, "disposed"),
     (done, "done"),
     (dot_all, "dotAll"),
     (drop, "drop"),
@@ -395,6 +401,7 @@ builtin_names!(
     (month_code, "monthCode"),
     (months, "months"),
     (months_in_year, "monthsInYear"),
+    (move_, "move"),
     (multiline, "multiline"),
     (name, "name"),
     (nan, "NaN"),
@@ -514,6 +521,7 @@ builtin_names!(
     (substring, "substring"),
     (subtract, "subtract"),
     (sum_precise, "sumPrecise"),
+    (suppressed, "suppressed"),
     (symbol_, "symbol"),
     (symmetric_difference, "symmetricDifference"),
     (take, "take"),
@@ -582,6 +590,7 @@ builtin_names!(
     (unit, "unit"),
     (unshift, "unshift"),
     (until, "until"),
+    (use_, "use"),
     (value, "value"),
     (values, "values"),
     (value_of, "valueOf"),
@@ -650,7 +659,9 @@ macro_rules! builtin_symbols {
 }
 
 builtin_symbols!(
+    (async_dispose, "Symbol.asyncDispose"),
     (async_iterator, "Symbol.asyncIterator"),
+    (dispose, "Symbol.dispose"),
     (has_instance, "Symbol.hasInstance"),
     (is_concat_spreadable, "Symbol.isConcatSpreadable"),
     (iterator, "Symbol.iterator"),
@@ -686,5 +697,8 @@ builtin_symbols!(
     (constructor, ""),
     (on_finally, ""),
     // Symbols used for private properties of async generator resolve/reject functions
-    (async_generator, "")
+    (async_generator, ""),
+    // Symbols used for private properties of internal closures
+    (item1, ""),
+    (item2, "")
 );

@@ -38,6 +38,7 @@ use crate::{
             boolean_object::BooleanObject,
             data_view_object::DataViewObject,
             date_object::DateObject,
+            disposable_stack_object::{DisposableResourceVec, DisposableStackObject},
             error_object::ErrorObject,
             finalization_registry_object::{FinalizationRegistryCells, FinalizationRegistryObject},
             iterator_helper_object::IteratorHelperObject,
@@ -225,6 +226,7 @@ register_heap_items!(
     (WeakSetObject),
     (WeakMapObject),
     (FinalizationRegistryObject),
+    (DisposableStackObject),
     (PromiseObject),
     (ClosureObject),
     (GeneratorObject),
@@ -322,6 +324,7 @@ register_heap_items!(
     (TransitionVec),
     (PropertyDefinitionVec),
     (PrototypeObjectChildrenShapesVec),
+    (DisposableResourceVec),
 );
 
 impl HeapItemKind {

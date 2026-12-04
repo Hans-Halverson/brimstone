@@ -36,8 +36,10 @@ impl SymbolConstructor {
         });
 
         // Well known symbols
+        builder.frozen(cx.names.async_dispose(), cx.symbols.async_dispose().as_symbol().into())?;
         builder
             .frozen(cx.names.async_iterator(), cx.symbols.async_iterator().as_symbol().into())?;
+        builder.frozen(cx.names.dispose(), cx.symbols.dispose().as_symbol().into())?;
         builder.frozen(cx.names.has_instance(), cx.symbols.has_instance().as_symbol().into())?;
         builder.frozen(
             cx.names.is_concat_spreadable(),

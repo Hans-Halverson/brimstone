@@ -13,6 +13,8 @@ use crate::{
             array_constructor::ArrayConstructor,
             array_iterator_object::ArrayIteratorPrototype,
             array_prototype::ArrayPrototype,
+            async_disposable_stack_constructor::AsyncDisposableStackConstructor,
+            async_disposable_stack_prototype::{self, AsyncDisposableStackPrototype},
             async_from_sync_iterator_prototype::{self, AsyncFromSyncIteratorPrototype},
             async_function_constructor::AsyncFunctionConstructor,
             async_generator_function_constructor::AsyncGeneratorFunctionConstructor,
@@ -258,6 +260,23 @@ rust_runtime_functions!(
     (AsyncFromSyncIteratorPrototype_next, AsyncFromSyncIteratorPrototype::next),
     (AsyncFromSyncIteratorPrototype_return_, AsyncFromSyncIteratorPrototype::return_),
     (AsyncFromSyncIteratorPrototype_throw, AsyncFromSyncIteratorPrototype::throw),
+    (
+        AsyncDisposableStackConstructor_construct,
+        AsyncDisposableStackConstructor::construct
+    ),
+    (AsyncDisposableStackPrototype_adopt, AsyncDisposableStackPrototype::adopt),
+    (AsyncDisposableStackPrototype_defer, AsyncDisposableStackPrototype::defer),
+    (
+        AsyncDisposableStackPrototype_dispose_async,
+        AsyncDisposableStackPrototype::dispose_async
+    ),
+    (AsyncDisposableStackPrototype_disposed, AsyncDisposableStackPrototype::disposed),
+    (AsyncDisposableStackPrototype_move_, AsyncDisposableStackPrototype::move_),
+    (AsyncDisposableStackPrototype_use_, AsyncDisposableStackPrototype::use_),
+    (
+        async_disposable_stack_prototype_async_invoke_sync_dispose_method,
+        async_disposable_stack_prototype::async_invoke_sync_dispose_method
+    ),
     (AsyncFunctionConstructor_construct, AsyncFunctionConstructor::construct),
     (
         AsyncGeneratorFunctionConstructor_construct,

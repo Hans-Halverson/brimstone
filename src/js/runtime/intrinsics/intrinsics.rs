@@ -19,6 +19,8 @@ use crate::{
             array_constructor::ArrayConstructor,
             array_iterator_object::ArrayIteratorPrototype,
             array_prototype::ArrayPrototype,
+            async_disposable_stack_constructor::AsyncDisposableStackConstructor,
+            async_disposable_stack_prototype::AsyncDisposableStackPrototype,
             async_from_sync_iterator_prototype::AsyncFromSyncIteratorPrototype,
             async_function_constructor::AsyncFunctionConstructor,
             async_function_prototype::AsyncFunctionPrototype,
@@ -131,6 +133,8 @@ pub enum Intrinsic {
     ArrayPrototype,
     ArrayPrototypeToString,
     ArrayPrototypeValues,
+    AsyncDisposableStackConstructor,
+    AsyncDisposableStackPrototype,
     AsyncFromSyncIteratorPrototype,
     AsyncFunctionConstructor,
     AsyncFunctionPrototype,
@@ -386,6 +390,7 @@ impl Intrinsics {
         register_intrinsic_pair!(WeakMapPrototype, WeakMapConstructor);
         register_intrinsic_pair!(FinalizationRegistryPrototype, FinalizationRegistryConstructor);
         register_intrinsic_pair!(DisposableStackPrototype, DisposableStackConstructor);
+        register_intrinsic_pair!(AsyncDisposableStackPrototype, AsyncDisposableStackConstructor);
 
         // Properties of basic intrinsics
         handle_scope!(cx, {

@@ -3,7 +3,7 @@ use crate::{
     eval_err, intrinsic_methods, must,
     runtime::{
         Context, EvalResult, Handle, Value,
-        abstract_operations::{call_object, setter_that_ignores_prototype_properties},
+        abstract_operations::{call_object, get_method, setter_that_ignores_prototype_properties},
         alloc_error::AllocResult,
         array_object::create_array_from_list,
         error::{range_error, range_error_value, type_error, type_error_value},
@@ -56,6 +56,9 @@ impl IteratorPrototype {
             RuntimeFunction::IteratorPrototype_get_constructor,
             RuntimeFunction::IteratorPrototype_set_constructor,
         )?;
+
+        // Iterator.prototype [ @@dispose ] (https://tc39.es/ecma262/#sec-iterator.prototype-%symbol.dispose%)
+        builder.method(cx.symbols.dispose(), RuntimeFunction::IteratorPrototype_dispose, 0)?;
 
         // Iterator.prototype [ @@iterator ] (https://tc39.es/ecma262/#sec-iterator.prototype-%symbol.iterator%)
         builder.method(cx.symbols.iterator(), RuntimeFunction::ReturnThis, 0)?;
@@ -113,6 +116,16 @@ impl IteratorPrototype {
 
         let iterator = get_iterator_direct(cx, this_object)?;
         Ok(IteratorHelperObject::new_chunks(cx, &iterator, chunk_size)?.as_value())
+    }}
+
+    runtime_fn! {
+    /// Iterator.prototype [ @@dispose ] (https://tc39.es/ecma262/#sec-iterator.prototype-%symbol.dispose%)
+    fn dispose(cx, this_value, _) {
+        if let Some(return_method) = get_method(cx, this_value, cx.names.return_())? {
+            call_object(cx, return_method, this_value, &[])?;
+        }
+
+        Ok(cx.undefined())
     }}
 
     runtime_fn! {

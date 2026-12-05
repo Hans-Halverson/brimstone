@@ -1,0 +1,5 @@
+SyntaxError: Using declarations are not allowed in for-in statements
+  ┌ parser/statement/using/for_in_statement_init.js:1:6
+  |
+1 | for (using x in []) {}
+  |      ^

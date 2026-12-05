@@ -407,6 +407,15 @@ pub enum VarKind {
     Var,
     Let,
     Const,
+    Using,
+    AwaitUsing,
+}
+
+impl VarKind {
+    /// Whether this variable kind represents any kind of using declaration.
+    pub fn is_using(&self) -> bool {
+        matches!(self, VarKind::Using | VarKind::AwaitUsing)
+    }
 }
 
 pub struct VariableDeclaration<'a> {

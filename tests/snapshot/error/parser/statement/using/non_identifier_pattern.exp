@@ -1,0 +1,5 @@
+SyntaxError: Unexpected token {, expected ;
+  ┌ parser/statement/using/non_identifier_pattern.js:2:9
+  |
+2 |   using {x} = 1;
+  |         ^

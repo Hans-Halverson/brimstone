@@ -100,6 +100,10 @@ pub enum ParseError {
     ImportAttributeInvalidKey,
     ImportAttributeInvalidValue,
     DuplicateImportAttribute,
+    ForInUsingDeclaration,
+    UsingDeclarationWithoutInitializer,
+    UsingDeclarationAtTopLevel,
+    UsingDeclarationInSwitchCase,
     // RegExp parsing errors
     UnexpectedRegExpToken,
     InvalidRegExpFlag,
@@ -392,10 +396,10 @@ impl fmt::Display for ParseError {
                 write!(f, "Setter functions must have exactly one parameter")
             }
             ParseError::AwaitInStaticInitializer => {
-                write!(f, "Await expression not allowed in static initializer")
+                write!(f, "Await not allowed in static initializer")
             }
             ParseError::AwaitInParameters => {
-                write!(f, "Await expression not allowed in function parameters")
+                write!(f, "Await not allowed in function parameters")
             }
             ParseError::YieldInParameters => {
                 write!(f, "Yield expression not allowed in function parameters")
@@ -420,6 +424,18 @@ impl fmt::Display for ParseError {
             }
             ParseError::DuplicateImportAttribute => {
                 write!(f, "Import attribute with that key already exists")
+            }
+            ParseError::ForInUsingDeclaration => {
+                write!(f, "Using declarations are not allowed in for-in statements")
+            }
+            ParseError::UsingDeclarationWithoutInitializer => {
+                write!(f, "Using declarations must have an initializer")
+            }
+            ParseError::UsingDeclarationAtTopLevel => {
+                write!(f, "Using declarations are not allowed at the top level of a script")
+            }
+            ParseError::UsingDeclarationInSwitchCase => {
+                write!(f, "Using declarations are not allowed directly within a switch case")
             }
             ParseError::UnexpectedRegExpToken => {
                 write!(f, "Unexpected token")

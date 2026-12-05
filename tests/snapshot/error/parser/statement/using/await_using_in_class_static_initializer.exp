@@ -1,0 +1,5 @@
+SyntaxError: Await not allowed in static initializer
+  ┌ parser/statement/using/await_using_in_class_static_initializer.js:3:5
+  |
+3 |     await using x = 1;
+  |     ^

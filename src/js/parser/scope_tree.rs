@@ -1109,6 +1109,7 @@ impl<'a> AstScopeNode<'a> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum BindingKind<'a> {
     Var,
+    /// A const binding including those introduced by `using` and `await using` declarations.
     Const {
         /// The source position after which this constant has been initialized, inclusive.
         init_pos: Cell<Pos>,

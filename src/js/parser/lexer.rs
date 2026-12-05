@@ -1822,6 +1822,7 @@ impl<'a> Lexer<'a> {
             b"yield" => Some(Token::Yield),
             b"target" => Some(Token::Target),
             b"meta" => Some(Token::Meta),
+            b"using" => Some(Token::Using),
             b"enum" => Some(Token::Enum),
             _ => None,
         }

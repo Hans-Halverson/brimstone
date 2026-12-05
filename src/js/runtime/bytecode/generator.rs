@@ -6720,6 +6720,7 @@ impl<'a> BytecodeFunctionGenerator<'a> {
         match kind {
             ast::VarKind::Var => StoreFlags::empty(),
             ast::VarKind::Let | ast::VarKind::Const => StoreFlags::INITIALIZATION,
+            ast::VarKind::Using | ast::VarKind::AwaitUsing => unimplemented!("Using declarations"),
         }
     }
 

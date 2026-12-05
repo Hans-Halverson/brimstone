@@ -1,0 +1,5 @@
+SyntaxError: Using declarations are not allowed directly within a switch case
+  ┌ parser/statement/using/in_switch_case.js:3:5
+  |
+3 |     using x = 2;
+  |     ^

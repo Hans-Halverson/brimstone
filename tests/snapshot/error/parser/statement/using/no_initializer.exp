@@ -1,0 +1,5 @@
+SyntaxError: Using declarations must have an initializer
+  ┌ parser/statement/using/no_initializer.js:2:9
+  |
+2 |   using x;
+  |         ^

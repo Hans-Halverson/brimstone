@@ -271,6 +271,34 @@ impl<'a> Parser<'a> {
         Ok((token, has_newline))
     }
 
+    /// Return the token after the next token.
+    ///
+    /// Note: Only safe to use when the next token has already been validated to not be followed by
+    /// a regexp literal or template literal, such as an identifier-like token.
+    fn peek2(&mut self) -> ParseResult<Token<'a>> {
+        let lexer_state = self.lexer.save();
+        self.lexer.next()?;
+        let (token, _) = self.lexer.next()?;
+        self.lexer.restore(&lexer_state);
+
+        Ok(token)
+    }
+
+    /// Return the token after the next token, along with whether it is directly preceded by a
+    /// newline.
+    ///
+    /// Note: Only safe to use when the next token has already been validated to not be followed by
+    /// a regexp literal or template literal, such as an identifier-like token.
+    fn peek2_with_newline(&mut self) -> ParseResult<(Token<'a>, bool)> {
+        let lexer_state = self.lexer.save();
+        self.lexer.next()?;
+        let (token, _) = self.lexer.next()?;
+        let has_newline = self.lexer.is_new_line_before_current();
+        self.lexer.restore(&lexer_state);
+
+        Ok((token, has_newline))
+    }
+
     fn expect(&mut self, token: Token) -> ParseResult<()> {
         if self.token != token {
             return self.error(self.loc, ParseError::new_expected_token(self.token.clone(), token));
@@ -560,7 +588,23 @@ impl<'a> Parser<'a> {
                     let var_decl = self.parse_variable_declaration(false)?;
                     Ok(Statement::VarDecl(p!(self, var_decl)))
                 } else {
-                    self.parse_statement()
+                    self.parse_statement_with_function_context(function_ctx_flags)
+                }
+            }
+            Token::Using => {
+                if self.is_using_declaration_start()? {
+                    let var_decl = self.parse_variable_declaration(false)?;
+                    Ok(Statement::VarDecl(p!(self, var_decl)))
+                } else {
+                    self.parse_statement_with_function_context(function_ctx_flags)
+                }
+            }
+            Token::Await => {
+                if self.is_await_using_declaration_start()? {
+                    let var_decl = self.parse_variable_declaration(false)?;
+                    Ok(Statement::VarDecl(p!(self, var_decl)))
+                } else {
+                    self.parse_statement_with_function_context(function_ctx_flags)
                 }
             }
             Token::Class => Ok(Statement::ClassDecl(
@@ -725,6 +769,63 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Called when the current token is "using", returns true if this is the start of a using
+    /// declaration. Otherwise this is the start of an expression or expression statement.
+    fn is_using_declaration_start(&mut self) -> ParseResult<bool> {
+        // Using keyword must appear on the same line as the binding identifier
+        let (next_token, has_newline) = self.peek_with_newline()?;
+        if has_newline {
+            return Ok(false);
+        }
+
+        // Lenient validation, proper validation will occur when parsing the using declaration
+        Ok(Self::is_identifier(
+            &next_token,
+            /* in_strict_mode */ false,
+            /* allow_await */ false,
+            /* allow_yield */ false,
+        ))
+    }
+
+    /// Called when the current token is "await", returns true if this is the start of an await
+    /// using declaration. Otherwise this is the start of an await expression.
+    fn is_await_using_declaration_start(&mut self) -> ParseResult<bool> {
+        if !self.allow_await {
+            return Ok(false);
+        }
+
+        // Using keyword must appear on the same line as the await keyword
+        let (next_token, has_newline) = self.peek_with_newline()?;
+        if next_token != Token::Using || has_newline {
+            return Ok(false);
+        }
+
+        // Followed by a binding identifier on the same line as the using keyword
+        let (next_token, has_newline) = self.peek2_with_newline()?;
+        if has_newline {
+            return Ok(false);
+        }
+
+        // Lenient validation, proper validation will occur when parsing the using declaration
+        Ok(Self::is_identifier(&next_token, false, false, false))
+    }
+
+    /// Called when the current token is "using" at the start of a for statement's init. Returns
+    /// true if this is the start of a using declaration.
+    fn is_for_using_declaration_start(&mut self) -> ParseResult<bool> {
+        if !self.is_using_declaration_start()? {
+            return Ok(false);
+        }
+
+        // `for (using of` is only a declaration if it has an initializer: `for (using of = ...`
+        // Otherwise `using` is an identifier that is the left hand side of a for-of.
+        if self.peek()? != Token::Of {
+            return Ok(true);
+        }
+
+        Ok(self.peek2()? == Token::Equals)
+    }
+
     fn parse_variable_declaration(
         &mut self,
         is_for_init: bool,
@@ -734,6 +835,12 @@ impl<'a> Parser<'a> {
             Token::Var => VarKind::Var,
             Token::Let => VarKind::Let,
             Token::Const => VarKind::Const,
+            Token::Using => VarKind::Using,
+            Token::Await => {
+                // Already validated as "await using" so skip the "await" keyword
+                self.advance()?;
+                VarKind::AwaitUsing
+            }
             _ => unreachable!(),
         };
         self.advance()?;
@@ -748,10 +855,17 @@ impl<'a> Parser<'a> {
             let binding_kind = match kind {
                 VarKind::Var => BindingKind::Var,
                 VarKind::Let => BindingKind::Let { init_pos: Cell::new(0) },
-                VarKind::Const => BindingKind::Const { init_pos: Cell::new(0) },
+                VarKind::Const | VarKind::Using | VarKind::AwaitUsing => {
+                    BindingKind::Const { init_pos: Cell::new(0) }
+                }
             };
 
-            let id = self.parse_pattern(binding_kind)?;
+            let id = if kind.is_using() {
+                // Using declarations must have an identifier pattern
+                Pattern::Id(p!(self, self.parse_binding_identifier(Some(binding_kind))?))
+            } else {
+                self.parse_pattern(binding_kind)?
+            };
 
             let init = match self.token {
                 Token::Equals => {
@@ -1313,9 +1427,13 @@ impl<'a> Parser<'a> {
 
         // Both for and for each loops can start with a variable declaration
         let is_var_kind = self.token == Token::Var;
-        let is_var_decl = is_var_kind
-            || self.token == Token::Const
-            || (self.token == Token::Let && self.is_let_declaration_start()?);
+        let is_var_decl = match self.token {
+            Token::Var | Token::Const => true,
+            Token::Let => self.is_let_declaration_start()?,
+            Token::Using => self.is_for_using_declaration_start()?,
+            Token::Await => self.is_await_using_declaration_start()?,
+            _ => false,
+        };
 
         // Init statement, if it exists
         let for_stmt = if is_var_decl {
@@ -1326,6 +1444,11 @@ impl<'a> Parser<'a> {
 
             match self.token {
                 Token::In | Token::Of => {
+                    // Using declarations are only allowed in for-of statements, not for-in statements
+                    if var_decl.kind.is_using() && self.token == Token::In {
+                        return self.error(var_decl.loc, ParseError::ForInUsingDeclaration);
+                    }
+
                     // Var decl must consist of a single declaration to match the `var ForBinding`
                     // and `ForDeclaration` productions.
                     if var_decl.declarations.len() != 1 {
@@ -2983,7 +3106,8 @@ impl<'a> Parser<'a> {
             | Token::Get
             | Token::Set
             | Token::Target
-            | Token::Meta => true,
+            | Token::Meta
+            | Token::Using => true,
             // Tokens that are contextually allowed as identifiers, when not in strict mode
             Token::Let | Token::Static if !in_strict_mode => true,
             // Contextually allowed as identifier when not in strict mode and not allowing yield
@@ -3052,6 +3176,7 @@ impl<'a> Parser<'a> {
             | Token::Yield
             | Token::Target
             | Token::Meta
+            | Token::Using
             | Token::Enum => {
                 let loc = self.loc;
                 let name = self.token_str();

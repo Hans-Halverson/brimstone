@@ -1,0 +1,5 @@
+SyntaxError: Lexical declarations cannot define a `let` binding
+  ┌ parser/statement/using/identifier_named_let.js:2:9
+  |
+2 |   using let = 1;
+  |         ^

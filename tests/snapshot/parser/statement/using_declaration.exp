@@ -1,0 +1,538 @@
+{
+  type: "Program",
+  loc: "1:1-41:14",
+  body: [
+    {
+      type: "VariableDeclaration",
+      loc: "2:1-2:14",
+      kind: "using",
+      declarations: [
+        {
+          type: "VariableDeclarator",
+          loc: "2:7-2:13",
+          id: {
+            type: "Identifier",
+            loc: "2:7-2:9",
+            name: "x1",
+          },
+          init: {
+            type: "Literal",
+            loc: "2:12-2:13",
+            value: 1,
+          },
+        },
+      ],
+    },
+    {
+      type: "VariableDeclaration",
+      loc: "3:1-3:30",
+      kind: "using",
+      declarations: [
+        {
+          type: "VariableDeclarator",
+          loc: "3:7-3:13",
+          id: {
+            type: "Identifier",
+            loc: "3:7-3:9",
+            name: "x2",
+          },
+          init: {
+            type: "Literal",
+            loc: "3:12-3:13",
+            value: 1,
+          },
+        },
+        {
+          type: "VariableDeclarator",
+          loc: "3:15-3:21",
+          id: {
+            type: "Identifier",
+            loc: "3:15-3:17",
+            name: "y2",
+          },
+          init: {
+            type: "Literal",
+            loc: "3:20-3:21",
+            value: 2,
+          },
+        },
+        {
+          type: "VariableDeclarator",
+          loc: "3:23-3:29",
+          id: {
+            type: "Identifier",
+            loc: "3:23-3:25",
+            name: "z2",
+          },
+          init: {
+            type: "Literal",
+            loc: "3:28-3:29",
+            value: 3,
+          },
+        },
+      ],
+    },
+    {
+      type: "VariableDeclaration",
+      loc: "6:1-6:17",
+      kind: "using",
+      declarations: [
+        {
+          type: "VariableDeclarator",
+          loc: "6:7-6:16",
+          id: {
+            type: "Identifier",
+            loc: "6:7-6:12",
+            name: "await",
+          },
+          init: {
+            type: "Literal",
+            loc: "6:15-6:16",
+            value: 1,
+          },
+        },
+      ],
+    },
+    {
+      type: "VariableDeclaration",
+      loc: "7:1-7:17",
+      kind: "using",
+      declarations: [
+        {
+          type: "VariableDeclarator",
+          loc: "7:7-7:16",
+          id: {
+            type: "Identifier",
+            loc: "7:7-7:12",
+            name: "using",
+          },
+          init: {
+            type: "Literal",
+            loc: "7:15-7:16",
+            value: 1,
+          },
+        },
+      ],
+    },
+    {
+      type: "VariableDeclaration",
+      loc: "8:1-8:14",
+      kind: "using",
+      declarations: [
+        {
+          type: "VariableDeclarator",
+          loc: "8:7-8:13",
+          id: {
+            type: "Identifier",
+            loc: "8:7-8:9",
+            name: "of",
+          },
+          init: {
+            type: "Literal",
+            loc: "8:12-8:13",
+            value: 1,
+          },
+        },
+      ],
+    },
+    {
+      type: "FunctionDeclaration",
+      loc: "10:1-19:2",
+      id: {
+        type: "Identifier",
+        loc: "10:16-10:17",
+        name: "f",
+      },
+      params: [],
+      body: {
+        type: "Block",
+        loc: "10:20-19:2",
+        body: [
+          {
+            type: "VariableDeclaration",
+            loc: "12:3-12:22",
+            kind: "await using",
+            declarations: [
+              {
+                type: "VariableDeclarator",
+                loc: "12:15-12:21",
+                id: {
+                  type: "Identifier",
+                  loc: "12:15-12:17",
+                  name: "x1",
+                },
+                init: {
+                  type: "Literal",
+                  loc: "12:20-12:21",
+                  value: 1,
+                },
+              },
+            ],
+          },
+          {
+            type: "VariableDeclaration",
+            loc: "13:3-13:38",
+            kind: "await using",
+            declarations: [
+              {
+                type: "VariableDeclarator",
+                loc: "13:15-13:21",
+                id: {
+                  type: "Identifier",
+                  loc: "13:15-13:17",
+                  name: "x2",
+                },
+                init: {
+                  type: "Literal",
+                  loc: "13:20-13:21",
+                  value: 1,
+                },
+              },
+              {
+                type: "VariableDeclarator",
+                loc: "13:23-13:29",
+                id: {
+                  type: "Identifier",
+                  loc: "13:23-13:25",
+                  name: "y2",
+                },
+                init: {
+                  type: "Literal",
+                  loc: "13:28-13:29",
+                  value: 2,
+                },
+              },
+              {
+                type: "VariableDeclarator",
+                loc: "13:31-13:37",
+                id: {
+                  type: "Identifier",
+                  loc: "13:31-13:33",
+                  name: "z2",
+                },
+                init: {
+                  type: "Literal",
+                  loc: "13:36-13:37",
+                  value: 3,
+                },
+              },
+            ],
+          },
+          {
+            type: "ForStatement",
+            loc: "16:3-16:31",
+            init: {
+              type: "VariableDeclaration",
+              loc: "16:8-16:25",
+              kind: "await using",
+              declarations: [
+                {
+                  type: "VariableDeclarator",
+                  loc: "16:20-16:25",
+                  id: {
+                    type: "Identifier",
+                    loc: "16:20-16:21",
+                    name: "x",
+                  },
+                  init: {
+                    type: "Literal",
+                    loc: "16:24-16:25",
+                    value: 1,
+                  },
+                },
+              ],
+            },
+            test: null,
+            update: null,
+            body: {
+              type: "Block",
+              loc: "16:29-16:31",
+              body: [],
+            },
+          },
+          {
+            type: "ForOfStatement",
+            loc: "17:3-17:31",
+            left: {
+              type: "VariableDeclaration",
+              loc: "17:8-17:21",
+              kind: "await using",
+              declarations: [
+                {
+                  type: "VariableDeclarator",
+                  loc: "17:20-17:21",
+                  id: {
+                    type: "Identifier",
+                    loc: "17:20-17:21",
+                    name: "x",
+                  },
+                  init: null,
+                },
+              ],
+            },
+            right: {
+              type: "ArrayExpression",
+              loc: "17:25-17:27",
+              elements: [],
+            },
+            body: {
+              type: "Block",
+              loc: "17:29-17:31",
+              body: [],
+            },
+            await: false,
+          },
+          {
+            type: "ForOfStatement",
+            loc: "18:3-18:37",
+            left: {
+              type: "VariableDeclaration",
+              loc: "18:14-18:27",
+              kind: "await using",
+              declarations: [
+                {
+                  type: "VariableDeclarator",
+                  loc: "18:26-18:27",
+                  id: {
+                    type: "Identifier",
+                    loc: "18:26-18:27",
+                    name: "x",
+                  },
+                  init: null,
+                },
+              ],
+            },
+            right: {
+              type: "ArrayExpression",
+              loc: "18:31-18:33",
+              elements: [],
+            },
+            body: {
+              type: "Block",
+              loc: "18:35-18:37",
+              body: [],
+            },
+            await: true,
+          },
+        ],
+      },
+      async: true,
+      generator: false,
+      has_use_strict_directive: false,
+    },
+    {
+      type: "ForStatement",
+      loc: "22:1-23:23",
+      init: {
+        type: "VariableDeclaration",
+        loc: "22:6-22:17",
+        kind: "using",
+        declarations: [
+          {
+            type: "VariableDeclarator",
+            loc: "22:12-22:17",
+            id: {
+              type: "Identifier",
+              loc: "22:12-22:13",
+              name: "x",
+            },
+            init: {
+              type: "Literal",
+              loc: "22:16-22:17",
+              value: 1,
+            },
+          },
+        ],
+      },
+      test: null,
+      update: null,
+      body: {
+        type: "ForOfStatement",
+        loc: "23:1-23:23",
+        left: {
+          type: "VariableDeclaration",
+          loc: "23:6-23:13",
+          kind: "using",
+          declarations: [
+            {
+              type: "VariableDeclarator",
+              loc: "23:12-23:13",
+              id: {
+                type: "Identifier",
+                loc: "23:12-23:13",
+                name: "x",
+              },
+              init: null,
+            },
+          ],
+        },
+        right: {
+          type: "ArrayExpression",
+          loc: "23:17-23:19",
+          elements: [],
+        },
+        body: {
+          type: "Block",
+          loc: "23:21-23:23",
+          body: [],
+        },
+        await: false,
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "26:1-26:6",
+      kind: {
+        type: "Identifier",
+        loc: "26:1-26:6",
+        name: "using",
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "27:1-27:8",
+      kind: {
+        type: "AssignmentExpression",
+        loc: "27:1-27:7",
+        operator: "=",
+        left: {
+          type: "Identifier",
+          loc: "27:1-27:3",
+          name: "x3",
+        },
+        right: {
+          type: "Literal",
+          loc: "27:6-27:7",
+          value: 1,
+        },
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "30:1-30:6",
+      kind: {
+        type: "Identifier",
+        loc: "30:1-30:6",
+        name: "await",
+      },
+    },
+    {
+      type: "VariableDeclaration",
+      loc: "31:1-31:14",
+      kind: "using",
+      declarations: [
+        {
+          type: "VariableDeclarator",
+          loc: "31:7-31:13",
+          id: {
+            type: "Identifier",
+            loc: "31:7-31:9",
+            name: "x4",
+          },
+          init: {
+            type: "Literal",
+            loc: "31:12-31:13",
+            value: 1,
+          },
+        },
+      ],
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "34:1-34:6",
+      kind: {
+        type: "Identifier",
+        loc: "34:1-34:6",
+        name: "await",
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "35:1-35:6",
+      kind: {
+        type: "Identifier",
+        loc: "35:1-35:6",
+        name: "using",
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "36:1-36:8",
+      kind: {
+        type: "AssignmentExpression",
+        loc: "36:1-36:7",
+        operator: "=",
+        left: {
+          type: "Identifier",
+          loc: "36:1-36:3",
+          name: "x5",
+        },
+        right: {
+          type: "Literal",
+          loc: "36:6-36:7",
+          value: 1,
+        },
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "39:1-39:7",
+      kind: {
+        type: "Identifier",
+        loc: "39:1-39:6",
+        name: "using",
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "40:1-40:11",
+      kind: {
+        type: "BinaryExpression",
+        loc: "40:1-40:10",
+        operator: "+",
+        left: {
+          type: "Identifier",
+          loc: "40:1-40:6",
+          name: "using",
+        },
+        right: {
+          type: "Literal",
+          loc: "40:9-40:10",
+          value: 1,
+        },
+      },
+    },
+    {
+      type: "ExpressionStatement",
+      loc: "41:1-41:14",
+      kind: {
+        type: "AssignmentExpression",
+        loc: "41:1-41:13",
+        operator: "=",
+        left: {
+          type: "MemberExpression",
+          loc: "41:1-41:9",
+          object: {
+            type: "Identifier",
+            loc: "41:1-41:6",
+            name: "using",
+          },
+          property: {
+            type: "Identifier",
+            loc: "41:7-41:8",
+            name: "x",
+          },
+          computed: true,
+          optional: false,
+        },
+        right: {
+          type: "Literal",
+          loc: "41:12-41:13",
+          value: 1,
+        },
+      },
+    },
+  ],
+  sourceType: "script",
+  has_use_strict_directive: false,
+}

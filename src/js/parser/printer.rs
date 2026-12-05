@@ -489,6 +489,8 @@ impl<'a> Printer<'a> {
             VarKind::Var => "var",
             VarKind::Let => "let",
             VarKind::Const => "const",
+            VarKind::Using => "using",
+            VarKind::AwaitUsing => "await using",
         };
         self.print_str(str);
     }

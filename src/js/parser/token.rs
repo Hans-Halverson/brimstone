@@ -127,6 +127,7 @@ pub enum Token<'a> {
     Target,
     Meta,
     Enum,
+    Using,
 }
 
 #[derive(Debug, PartialEq)]
@@ -274,6 +275,7 @@ impl Token<'_> {
             Token::Yield => "yield",
             Token::Target => "target",
             Token::Meta => "meta",
+            Token::Using => "using",
             Token::Enum => "enum",
         };
 

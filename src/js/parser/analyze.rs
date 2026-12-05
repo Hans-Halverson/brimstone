@@ -19,7 +19,7 @@ use crate::{
         parser::{ParseFunctionResult, ParseProgramResult},
         scope_tree::{
             ARGUMENTS_NAME, AstScopeNode, DERIVED_CONSTRUCTOR_BINDING_NAME,
-            NEW_TARGET_BINDING_NAME, ScopeNodeId, ScopeTree, THIS_NAME, VMLocation,
+            NEW_TARGET_BINDING_NAME, ScopeNodeId, ScopeNodeKind, ScopeTree, THIS_NAME, VMLocation,
         },
         source::Source,
     },
@@ -1526,8 +1526,15 @@ impl<'a> Analyzer<'a> {
         is_for_each_init: bool,
     ) {
         for declaration in var_decl.declarations.iter() {
-            if var_decl.kind == VarKind::Const && declaration.init.is_none() && !is_for_each_init {
-                self.emit_error(declaration.loc, ParseError::ConstWithoutInitializer);
+            if declaration.init.is_none() && !is_for_each_init {
+                if var_decl.kind == VarKind::Const {
+                    self.emit_error(declaration.loc, ParseError::ConstWithoutInitializer);
+                } else if var_decl.kind.is_using() {
+                    self.emit_error(
+                        declaration.loc,
+                        ParseError::UsingDeclarationWithoutInitializer,
+                    );
+                }
             }
 
             // Check for invalid names depending on context
@@ -1536,6 +1543,33 @@ impl<'a> Analyzer<'a> {
                     self.emit_error(id.loc, ParseError::LetNameInLexicalDeclaration);
                 }
             });
+        }
+
+        // Verify that using declarations appear within an allowed scope
+        if var_decl.kind.is_using() {
+            match self.scope_stack.last().unwrap().as_ref().kind() {
+                ScopeNodeKind::Global | ScopeNodeKind::Eval { .. } => {
+                    self.emit_error(var_decl.loc, ParseError::UsingDeclarationAtTopLevel)
+                }
+                ScopeNodeKind::Switch => {
+                    self.emit_error(var_decl.loc, ParseError::UsingDeclarationInSwitchCase)
+                }
+                _ => {}
+            }
+        }
+
+        // `await using` declarations need the same checks as other awaits - they may cause a top
+        // level await and cannot appear in class static initializers.
+        if var_decl.kind == VarKind::AwaitUsing {
+            if self.is_at_top_level() {
+                self.has_top_level_await = true;
+            }
+
+            if let Some(FunctionStackEntry { is_static_initializer: true, .. }) =
+                self.current_function()
+            {
+                self.emit_error(var_decl.loc, ParseError::AwaitInStaticInitializer)
+            }
         }
 
         default_visit_variable_declaration(self, var_decl);

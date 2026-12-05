@@ -1,0 +1,5 @@
+SyntaxError: Using declarations are not allowed at the top level of a script
+  ┌ parser/statement/using/top_level.js:1:1
+  |
+1 | using x = 1;
+  | ^

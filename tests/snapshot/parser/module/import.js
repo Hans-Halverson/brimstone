@@ -25,3 +25,15 @@ import {'a' as b5, 'c' as d2} from 'e';
 import(a1)
 
 import(a1);
+
+
+// Contextual keywords allowed as import bindings
+import of from 'a';
+import async from 'b';
+import from from 'a';
+import using from 'a';
+import as from 'a';
+import get from 'a';
+import set from 'a';
+import target from 'a';
+import meta from 'a';

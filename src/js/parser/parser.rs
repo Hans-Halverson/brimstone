@@ -4550,7 +4550,8 @@ impl<'a> Parser<'a> {
         // Check for default specifier, which must be at start
         let mut specifiers = self.alloc_vec();
 
-        if let Token::Identifier(_) = self.token {
+        if Self::is_identifier(&self.token, self.in_strict_mode, self.allow_await, self.allow_yield)
+        {
             // Starts with default specifier
             let local = p!(self, self.parse_imported_identifier()?);
 

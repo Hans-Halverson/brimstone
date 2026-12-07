@@ -8,7 +8,9 @@ use crate::{
         async_generator_object::{AsyncGeneratorObject, async_generator_resume},
         builtin_generator::BuiltinGenerator,
         gc::{AnyHeapItem, HeapVisitor},
-        generator_object::{GeneratorCompletionType, GeneratorObject},
+        generator_object::{
+            GeneratorCompletionType, GeneratorObject, async_function_generator_resume,
+        },
         intrinsics::promise_constructor::execute_then,
         object_value::ObjectValue,
         promise_object::{PromiseCapability, PromiseObject, PromiseReactionKind},
@@ -188,10 +190,14 @@ impl AwaitResumeTask {
         match generator.shape().kind() {
             HeapItemKind::GeneratorObject => {
                 let generator = generator.cast::<GeneratorObject>();
-                let realm = generator.closure_ptr().function_ptr().realm_ptr();
-                cx.with_initial_realm_stack_frame(realm, |mut cx| {
-                    cx.vm()
-                        .resume_generator(generator, completion_value, completion_type)?;
+
+                cx.with_initial_realm_stack_frame(generator.realm_ptr(), |cx| {
+                    async_function_generator_resume(
+                        cx,
+                        generator,
+                        completion_value,
+                        completion_type,
+                    )?;
                     Ok(())
                 })
             }

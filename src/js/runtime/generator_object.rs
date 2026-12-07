@@ -1,7 +1,7 @@
 use crate::{
     eval_err, extend_object,
     runtime::{
-        Context, Handle, HeapPtr, Value,
+        Context, Handle, HeapPtr, Realm, Value,
         alloc_error::AllocResult,
         bytecode::{
             ExtraWide, Register,
@@ -147,14 +147,31 @@ impl GeneratorObject {
         Ok(Self::new(cx, Some(proto), pc_to_resume_offset, fp_index, None, stack_frame)?)
     }
 
+    /// Create the generator object for an async function.
+    ///
+    /// The generator object is written to the generator register of its own saved stack frame.
     pub fn new_for_async_function(
         cx: Context,
         pc_to_resume_offset: usize,
         fp_index: usize,
         completion_registers: (GeneratorRegister, GeneratorRegister),
         stack_frame: &[StackSlotValue],
+        generator_register: GeneratorRegister,
     ) -> AllocResult<HeapPtr<GeneratorObject>> {
-        Self::new(cx, None, pc_to_resume_offset, fp_index, Some(completion_registers), stack_frame)
+        let mut generator = Self::new(
+            cx,
+            None,
+            pc_to_resume_offset,
+            fp_index,
+            Some(completion_registers),
+            stack_frame,
+        )?;
+
+        // Patch the generator object into the generator register in the suspended stack frame
+        let generator_value = generator.as_value();
+        generator.set_register(generator_register.local_index(), generator_value);
+
+        Ok(generator)
     }
 
     fn current_fp(&self) -> *const StackSlotValue {
@@ -185,6 +202,11 @@ impl GeneratorObject {
 
     pub fn closure_ptr(&self) -> HeapPtr<ClosureObject> {
         StackFrame::for_fp(self.current_fp().cast_mut()).closure()
+    }
+
+    /// Return the realm for the suspended function in this generator.
+    pub fn realm_ptr(&self) -> HeapPtr<Realm> {
+        self.closure_ptr().function_ptr().realm_ptr()
     }
 }
 
@@ -294,6 +316,19 @@ pub fn generator_resume_abrupt(
     debug_assert!(generator.state == GeneratorState::SuspendedYield);
 
     generate_resume_impl(cx, generator, completion_value, completion_type)
+}
+
+/// Resume the generator for an async function
+pub fn async_function_generator_resume(
+    mut cx: Context,
+    mut generator: Handle<GeneratorObject>,
+    completion_value: Handle<Value>,
+    completion_type: GeneratorCompletionType,
+) -> EvalResult<Handle<Value>> {
+    generator.state = GeneratorState::Executing;
+
+    cx.vm()
+        .resume_generator(generator, completion_value, completion_type)
 }
 
 impl HeapItem for GeneratorObject {

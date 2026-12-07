@@ -118,7 +118,9 @@ use crate::{
         for_in_iterator::ForInIterator,
         function::build_function_name,
         gc::{AnyHeapItem, HeapItemKind, HeapVisitor},
-        generator_object::{GeneratorCompletionType, GeneratorObject, TGeneratorObject},
+        generator_object::{
+            GeneratorCompletionType, GeneratorObject, GeneratorRegister, TGeneratorObject,
+        },
         get,
         intrinsics::{
             error_object::ErrorObject,
@@ -6748,8 +6750,9 @@ impl VM {
     fn execute_await<W: Width>(&mut self, instr: &AwaitInstruction<W>) -> EvalResult<Value> {
         handle_scope_guard!(self.cx());
 
+        let return_promise_or_generator_register = instr.return_promise_or_generator();
         let return_promise_or_generator =
-            self.read_register_to_handle(instr.return_promise_or_generator());
+            self.read_register_to_handle(return_promise_or_generator_register);
         let argument_promise = self.read_register_to_handle(instr.argument_promise());
         let completion_value_register = instr.completion_value_dest().to_extra_wide();
         let completion_type_register = instr.completion_type_dest().to_extra_wide();
@@ -6767,14 +6770,33 @@ impl VM {
             .as_object()
             .is::<PromiseObject>()
         {
-            // Create a new generator object that holds the stack frame's state
-            let generator = GeneratorObject::new_for_async_function(
-                self.cx(),
-                pc_to_resume_offset,
-                fp_index,
-                (completion_value_register, completion_type_register),
-                self.stack_frame().as_slice(),
-            )?
+            // In async functions the generator register directly follows the promise register
+            let promise_register_index = return_promise_or_generator_register.local_index();
+            let generator_register = GeneratorRegister::local(promise_register_index + 1);
+            let generator_value = self.read_register(generator_register);
+
+            let completion_registers = (completion_value_register, completion_type_register);
+
+            // Lazily create the generator object that holds the stack frame's state
+            let generator = if generator_value.is_undefined() {
+                GeneratorObject::new_for_async_function(
+                    self.cx(),
+                    pc_to_resume_offset,
+                    fp_index,
+                    completion_registers,
+                    self.stack_frame().as_slice(),
+                    generator_register,
+                )?
+            } else {
+                let mut generator = generator_value.as_object().cast::<GeneratorObject>();
+                generator.suspend(
+                    pc_to_resume_offset,
+                    completion_registers,
+                    self.stack_frame().as_slice(),
+                );
+
+                generator
+            }
             .to_handle();
 
             let any_generator = generator.cast::<AnyHeapItem>();

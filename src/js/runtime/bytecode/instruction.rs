@@ -2023,7 +2023,9 @@ define_instructions!(
     /// The completion type must be either true for normal completions or null for throws, no other
     /// completion types are allowed.
     ///
-    /// For async functions the promise for the current function is returned to the caller.
+    /// For async functions the promise for the current function is returned to the caller. The
+    /// register directly after the promise register holds the generator object for the async
+    /// function, which is lazily created the first time the function is suspended.
     ///
     /// For async generators the generator is passed in place of the return promise, and empty will
     /// be returned to signal that the async generator has suspended.

@@ -1,16 +1,16 @@
 use crate::{
-    completion_value, eval_err, intrinsic_methods,
+    eval_err, intrinsic_methods,
     runtime::{
         Context, EvalResult, Handle, Value,
-        abstract_operations::{call, call_object, get_method},
+        abstract_operations::{call, get_method},
         alloc_error::AllocResult,
         builtin_function::BuiltinFunction,
         collections::BsVecField,
         error::{reference_error, type_error},
         intrinsic_builder::IntrinsicBuilder,
         intrinsics::{
-            disposable_stack_object::{DisposableStackObject, SyncDisposableResource},
-            error_object::ErrorObject,
+            async_disposable_stack_object::{DisposableResource, DisposableResourceKind},
+            disposable_stack_object::{DisposableStackObject, sync_dispose_resources},
             intrinsics::Intrinsic,
             rust_runtime::RuntimeFunction,
         },
@@ -80,8 +80,9 @@ impl DisposableStackPrototype {
         this_stack
             .stack_field()
             .maybe_grow_for_push(cx)?
-            .push_without_growing(SyncDisposableResource {
-                dispose_method: *invoke_dispose,
+            .push_without_growing(DisposableResource {
+                kind: DisposableResourceKind::Sync,
+                dispose_method: Some(*invoke_dispose),
                 resource_value: None,
             });
 
@@ -103,8 +104,9 @@ impl DisposableStackPrototype {
         this_stack
             .stack_field()
             .maybe_grow_for_push(cx)?
-            .push_without_growing(SyncDisposableResource {
-                dispose_method: *on_dispose.as_object(),
+            .push_without_growing(DisposableResource {
+                kind: DisposableResourceKind::Sync,
+                dispose_method: Some(*on_dispose.as_object()),
                 resource_value: None,
             });
 
@@ -122,29 +124,11 @@ impl DisposableStackPrototype {
 
         let resources = this_stack.dispose(cx)?;
 
-        // Inlined sync DisposeResources
-        let mut result_completion = Ok(cx.undefined());
-
-        for i in (0..resources.len()).rev() {
-            let resource = resources.as_slice()[i];
-            let method = resource.dispose_method.to_handle();
-            let receiver = resource
-                .resource_value
-                .map_or(cx.undefined(), |v| v.to_handle().as_value());
-
-            if let Err(error) = completion_value!(call_object(cx, method, receiver, &[])) {
-                if let Err(prev_error) = completion_value!(result_completion) {
-                    // If there was a previous error wrap in a SuppressedError object
-                    let suppressed_error = ErrorObject::new_suppressed(cx, error, prev_error)?;
-                    result_completion = eval_err!(suppressed_error.as_value());
-                } else {
-                    // If this is the first error store it to be returned
-                    result_completion = eval_err!(error);
-                }
-            }
+        if let Some(error) = sync_dispose_resources(cx, resources, /* initial_error */ None)? {
+            eval_err!(error)
+        } else {
+            Ok(cx.undefined())
         }
-
-        result_completion
     }}
 
     runtime_fn! {
@@ -195,8 +179,9 @@ impl DisposableStackPrototype {
         this_stack
             .stack_field()
             .maybe_grow_for_push(cx)?
-            .push_without_growing(SyncDisposableResource {
-                dispose_method: *dispose_method,
+            .push_without_growing(DisposableResource {
+                kind: DisposableResourceKind::Sync,
+                dispose_method: Some(*dispose_method),
                 resource_value: Some(*value.as_object()),
             });
 

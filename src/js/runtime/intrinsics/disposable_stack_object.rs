@@ -1,12 +1,17 @@
 use crate::{
-    extend_object, impl_vec_instance,
+    completion_value, extend_object,
     runtime::{
-        Context, HeapPtr,
+        Context, HeapPtr, Value,
+        abstract_operations::call_object,
         alloc_error::AllocResult,
         collections::{BsVecField, VecInstance},
         eval_result::EvalResult,
         gc::{Handle, HeapItem, HeapVisitor},
-        intrinsics::intrinsics::Intrinsic,
+        intrinsics::{
+            async_disposable_stack_object::{DisposableResourceKind, DisposableResourceVec},
+            error_object::ErrorObject,
+            intrinsics::Intrinsic,
+        },
         object_value::ObjectValue,
         ordinary_object::ObjectBuilder,
     },
@@ -17,8 +22,9 @@ extend_object! {
     pub struct DisposableStackObject {
         /// Whether this stack has already been disposed
         is_disposed: bool,
-        /// Ordered list of resources to be synchronously disposed when this stack is disposed
-        stack: HeapPtr<SyncDisposableResourceVec>,
+        /// Ordered list of resources to be disposed when this stack is disposed. All resources are
+        /// guaranteed to have synchronous disposal.
+        stack: HeapPtr<DisposableResourceVec>,
     }
 }
 
@@ -27,7 +33,7 @@ impl DisposableStackObject {
         cx: Context,
         constructor: Handle<ObjectValue>,
     ) -> EvalResult<Handle<DisposableStackObject>> {
-        let stack = SyncDisposableResourceVec::new_initial(cx)?.to_handle();
+        let stack = DisposableResourceVec::new_initial(cx)?.to_handle();
 
         let mut object = ObjectBuilder::<DisposableStackObject>::new(cx)
             .constructor_proto(constructor, Intrinsic::DisposableStackPrototype)?
@@ -41,7 +47,7 @@ impl DisposableStackObject {
 
     pub fn new_with_stack(
         cx: Context,
-        stack: Handle<SyncDisposableResourceVec>,
+        stack: Handle<DisposableResourceVec>,
     ) -> EvalResult<Handle<DisposableStackObject>> {
         let mut object = ObjectBuilder::<DisposableStackObject>::new(cx)
             .intrinsic_proto(Intrinsic::DisposableStackPrototype)
@@ -61,24 +67,24 @@ impl DisposableStackObject {
         self.is_disposed = is_disposed;
     }
 
-    pub fn stack(&self) -> Handle<SyncDisposableResourceVec> {
+    pub fn stack(&self) -> Handle<DisposableResourceVec> {
         self.stack.to_handle()
     }
 
-    fn set_stack(&mut self, stack: HeapPtr<SyncDisposableResourceVec>) {
+    fn set_stack(&mut self, stack: HeapPtr<DisposableResourceVec>) {
         self.stack = stack;
     }
 }
 
 impl Handle<DisposableStackObject> {
-    pub fn stack_field(&self) -> SyncDisposableResourceVecField {
-        SyncDisposableResourceVecField(*self)
+    pub fn stack_field(&self) -> DisposableStackResourceVecField {
+        DisposableStackResourceVecField(*self)
     }
 
     /// Mark the stack disposed and clear its resources, returning the previous stack.
-    pub fn dispose(&mut self, cx: Context) -> AllocResult<Handle<SyncDisposableResourceVec>> {
+    pub fn dispose(&mut self, cx: Context) -> AllocResult<Handle<DisposableResourceVec>> {
         let stack = self.stack();
-        let empty_vec = SyncDisposableResourceVec::new(cx, 0)?.to_handle();
+        let empty_vec = DisposableResourceVec::new(cx, 0)?.to_handle();
 
         self.set_is_disposed(true);
         self.set_stack(*empty_vec);
@@ -98,42 +104,10 @@ impl HeapItem for DisposableStackObject {
     }
 }
 
-/// DisposableResource Record specialized for synchronous disposal (https://tc39.es/ecma262/#sec-disposableresource-records)
-#[derive(Clone, Copy)]
-pub struct SyncDisposableResource {
-    /// A function that will be called when the resource is disposed
-    pub dispose_method: HeapPtr<ObjectValue>,
-    /// The value to be disposed
-    pub resource_value: Option<HeapPtr<ObjectValue>>,
-}
+pub struct DisposableStackResourceVecField(Handle<DisposableStackObject>);
 
-impl SyncDisposableResource {
-    fn visit_pointers(&mut self, visitor: &mut impl HeapVisitor) {
-        visitor.visit_pointer(&mut self.dispose_method);
-        visitor.visit_pointer_opt(&mut self.resource_value);
-    }
-}
-
-impl_vec_instance!(SyncDisposableResourceVec, SyncDisposableResource);
-
-impl HeapItem for SyncDisposableResourceVec {
-    fn byte_size(vec: HeapPtr<Self>) -> usize {
-        Self::calculate_size_in_bytes(vec.capacity())
-    }
-
-    fn visit_pointers(mut vec: HeapPtr<Self>, visitor: &mut impl HeapVisitor) {
-        vec.visit_vec_pointers(visitor);
-
-        for resource in vec.as_mut_slice() {
-            resource.visit_pointers(visitor);
-        }
-    }
-}
-
-pub struct SyncDisposableResourceVecField(Handle<DisposableStackObject>);
-
-impl BsVecField<SyncDisposableResourceVec> for SyncDisposableResourceVecField {
-    fn get(&self) -> HeapPtr<SyncDisposableResourceVec> {
+impl BsVecField<DisposableResourceVec> for DisposableStackResourceVecField {
+    fn get(&self) -> HeapPtr<DisposableResourceVec> {
         self.0.stack
     }
 
@@ -141,9 +115,47 @@ impl BsVecField<SyncDisposableResourceVec> for SyncDisposableResourceVecField {
         &mut self,
         cx: Context,
         capacity: usize,
-    ) -> AllocResult<HeapPtr<SyncDisposableResourceVec>> {
-        let new_vec = SyncDisposableResourceVec::new(cx, capacity)?;
+    ) -> AllocResult<HeapPtr<DisposableResourceVec>> {
+        let new_vec = DisposableResourceVec::new(cx, capacity)?;
         self.0.stack = new_vec;
         Ok(new_vec)
     }
+}
+
+/// DisposeResources (https://tc39.es/ecma262/#sec-disposeresources) for a stack that only contains
+/// resources with synchronous disposal.
+///
+/// Takes the error of the initial completion if it was a throw, and returns the resulting error
+/// only if a dispose method threw.
+pub fn sync_dispose_resources(
+    cx: Context,
+    stack: Handle<DisposableResourceVec>,
+    initial_error: Option<Handle<Value>>,
+) -> EvalResult<Option<Handle<Value>>> {
+    let mut result_error = None;
+
+    for i in (0..stack.len()).rev() {
+        let resource = stack.as_slice()[i];
+
+        // Synchronous resources are guaranteed to have a dispose method
+        debug_assert!(resource.kind == DisposableResourceKind::Sync);
+        let method = resource.dispose_method.unwrap().to_handle();
+
+        let receiver = resource
+            .resource_value
+            .map_or(cx.undefined(), |v| v.to_handle().as_value());
+
+        if let Err(error) = completion_value!(call_object(cx, method, receiver, &[])) {
+            if let Some(prev_error) = result_error.or(initial_error) {
+                // If there was a previous error wrap in a SuppressedError object
+                let suppressed_error = ErrorObject::new_suppressed(cx, error, prev_error)?;
+                result_error = Some(suppressed_error.as_value());
+            } else {
+                // If this is the first error store it to be returned
+                result_error = Some(error);
+            }
+        }
+    }
+
+    Ok(result_error)
 }

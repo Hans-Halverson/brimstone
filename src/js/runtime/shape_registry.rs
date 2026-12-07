@@ -244,7 +244,6 @@ impl ShapeRegistry {
         non_object_heap_item_shape!(HeapItemKind::PropertyDefinitionVec);
         non_object_heap_item_shape!(HeapItemKind::PrototypeObjectChildrenShapesVec);
         non_object_heap_item_shape!(HeapItemKind::DisposableResourceVec);
-        non_object_heap_item_shape!(HeapItemKind::SyncDisposableResourceVec);
 
         Ok(base_shapes)
     }

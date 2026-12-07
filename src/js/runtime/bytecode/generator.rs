@@ -1106,7 +1106,8 @@ pub struct BytecodeFunctionGenerator<'a> {
     generator_index: Option<u32>,
 
     /// Index of the register in which to place the promise for this function, if function is an
-    /// async function (but not an async generator).
+    /// async function (but not an async generator). The next register holds the generator object
+    /// for the async function.
     promise_index: Option<u32>,
 
     /// Register in which to place the completion value of each statement. Only need to generate
@@ -1927,15 +1928,16 @@ impl<'a> BytecodeFunctionGenerator<'a> {
             self.gen_call_fields_initializer(fields_initializer, Register::this(), func_pos)?;
         }
 
-        // Async functions reserve a register for the promise object
-        let mut promise_reg = None;
+        // Async functions store the promise object in a known register
+        let mut async_function_regs = None;
         if func.is_async() && !func.is_generator() {
-            let register = self.register_allocator.allocate()?;
-            self.promise_index = Some(register.local_index() as u32);
-            promise_reg = Some(register);
+            let (promise_reg, generator_reg) = self.allocate_async_function_registers()?;
+            async_function_regs = Some((promise_reg, generator_reg));
+
+            self.promise_index = Some(promise_reg.local_index() as u32);
 
             // Create the promise object that will be returned from the async function
-            self.writer.new_promise_instruction(register);
+            self.writer.new_promise_instruction(promise_reg);
         }
 
         // Generator functions reserve a register for the generator object
@@ -2027,7 +2029,7 @@ impl<'a> BytecodeFunctionGenerator<'a> {
         }
 
         // Async functions must wrap the parameters and function body in an exception handler
-        let async_body_handler_start = if promise_reg.is_some() {
+        let async_body_handler_start = if async_function_regs.is_some() {
             Some(self.writer.current_offset())
         } else {
             None
@@ -2145,14 +2147,16 @@ impl<'a> BytecodeFunctionGenerator<'a> {
             self.gen_async_body_exception_handler(body_handler_start, body_handler_end)?;
 
             // Then return the rejected promise
-            self.writer.ret_instruction(promise_reg.unwrap());
+            let (promise_reg, _) = async_function_regs.unwrap();
+            self.writer.ret_instruction(promise_reg);
         }
 
         if let Some(generator_reg) = generator_reg {
             self.register_allocator.release(generator_reg);
         }
 
-        if let Some(promise_reg) = promise_reg {
+        if let Some((promise_reg, generator_reg)) = async_function_regs {
+            self.register_allocator.release(generator_reg);
             self.register_allocator.release(promise_reg);
         }
 
@@ -2211,6 +2215,13 @@ impl<'a> BytecodeFunctionGenerator<'a> {
             bytecode_function,
             pending_functions: self.pending_functions_queue,
         })
+    }
+
+    /// Async functions allocate consecutive registers for the promise and generator objects.
+    fn allocate_async_function_registers(&mut self) -> EmitResult<(GenRegister, GenRegister)> {
+        let promise_reg = self.register_allocator.allocate()?;
+        let generator_reg = self.register_allocator.allocate()?;
+        Ok((promise_reg, generator_reg))
     }
 
     /// Generate the bytecode for a default constructor.
@@ -2334,13 +2345,13 @@ impl<'a> BytecodeFunctionGenerator<'a> {
         // Modules with top level await create an async function. Promise is passed as the first
         // argument to the async module function, and will be stored in a register whose index is
         // marked as the promise index.
-        let mut promise_reg = None;
+        let mut async_function_regs = None;
         if program.has_top_level_await {
-            let register = self.register_allocator.allocate()?;
-            self.promise_index = Some(register.local_index() as u32);
-            promise_reg = Some(register);
+            let (promise_reg, generator_reg) = self.allocate_async_function_registers()?;
+            self.promise_index = Some(promise_reg.local_index() as u32);
+            async_function_regs = Some((promise_reg, generator_reg));
 
-            self.write_mov_instruction(register, Register::argument(0));
+            self.write_mov_instruction(promise_reg, Register::argument(0));
         }
 
         // Start the program's global scope
@@ -2361,7 +2372,7 @@ impl<'a> BytecodeFunctionGenerator<'a> {
         };
 
         // Async module functions must wrap execution of toplevels in an exception handler
-        let async_body_handler_start = if promise_reg.is_some() {
+        let async_body_handler_start = if async_function_regs.is_some() {
             Some(self.writer.current_offset())
         } else {
             None
@@ -2381,7 +2392,10 @@ impl<'a> BytecodeFunctionGenerator<'a> {
         if let Some(body_handler_start) = async_body_handler_start {
             let body_handler_end = self.writer.current_offset();
             self.gen_async_body_exception_handler(body_handler_start, body_handler_end)?;
-            self.register_allocator.release(promise_reg.unwrap());
+
+            let (promise_reg, generator_reg) = async_function_regs.unwrap();
+            self.register_allocator.release(generator_reg);
+            self.register_allocator.release(promise_reg);
 
             // Then return undefined
             let return_arg = self.register_allocator.allocate()?;

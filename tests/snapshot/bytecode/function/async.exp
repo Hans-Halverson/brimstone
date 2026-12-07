@@ -33,135 +33,135 @@
 }
 
 [BytecodeFunction: empty] {
-  Parameters: 0, Registers: 2
+  Parameters: 0, Registers: 3
      0: NewPromise r0
-     2: LoadUndefined r1
-     4: ResolvePromise r0, r1
+     2: LoadUndefined r2
+     4: ResolvePromise r0, r2
      7: Ret r0
-     9: RejectPromise r0, r1
+     9: RejectPromise r0, r2
     12: Ret r0
   Exception Handlers:
-    2-9 -> 9 (r1)
+    2-9 -> 9 (r2)
 }
 
 [BytecodeFunction: returns] {
-  Parameters: 0, Registers: 2
+  Parameters: 0, Registers: 3
      0: NewPromise r0
-     2: LoadTrue r1
-     4: JumpFalse r1, 11 (.L0)
-     7: LoadImmediate r1, 1
-    10: ResolvePromise r0, r1
+     2: LoadTrue r2
+     4: JumpFalse r2, 11 (.L0)
+     7: LoadImmediate r2, 1
+    10: ResolvePromise r0, r2
     13: Ret r0
   .L0:
-    15: LoadImmediate r1, 2
-    18: ResolvePromise r0, r1
+    15: LoadImmediate r2, 2
+    18: ResolvePromise r0, r2
     21: Ret r0
-    23: RejectPromise r0, r1
+    23: RejectPromise r0, r2
     26: Ret r0
   Exception Handlers:
-    2-23 -> 23 (r1)
+    2-23 -> 23 (r2)
 }
 
 [BytecodeFunction: awaits] {
-  Parameters: 0, Registers: 3
+  Parameters: 0, Registers: 4
      0: NewPromise r0
-     2: LoadImmediate r1, 1
-     5: LoadImmediate r1, 2
-     8: AddImm r1, r1, 3
-    12: Await r1, r2, r0, r1
-    17: JumpTrue r2, 5 (.L0)
-    20: Throw r1
+     2: LoadImmediate r2, 1
+     5: LoadImmediate r2, 2
+     8: AddImm r2, r2, 3
+    12: Await r2, r3, r0, r2
+    17: JumpTrue r3, 5 (.L0)
+    20: Throw r2
   .L0:
-    22: LoadImmediate r1, 4
-    25: LoadUndefined r1
-    27: ResolvePromise r0, r1
+    22: LoadImmediate r2, 4
+    25: LoadUndefined r2
+    27: ResolvePromise r0, r2
     30: Ret r0
-    32: RejectPromise r0, r1
+    32: RejectPromise r0, r2
     35: Ret r0
   Exception Handlers:
-    2-32 -> 32 (r1)
+    2-32 -> 32 (r2)
 }
 
 [BytecodeFunction: paramExpressions] {
-  Parameters: 1, Registers: 2
+  Parameters: 1, Registers: 3
      0: NewPromise r0
      2: JumpNotUndefined a0, 10 (.L0)
-     5: LoadImmediate r1, 1
-     8: AddImm a0, r1, 2
+     5: LoadImmediate r2, 1
+     8: AddImm a0, r2, 2
   .L0:
-    12: LoadImmediate r1, 3
-    15: LoadUndefined r1
-    17: ResolvePromise r0, r1
+    12: LoadImmediate r2, 3
+    15: LoadUndefined r2
+    17: ResolvePromise r0, r2
     20: Ret r0
-    22: RejectPromise r0, r1
+    22: RejectPromise r0, r2
     25: Ret r0
   Exception Handlers:
-    2-22 -> 22 (r1)
+    2-22 -> 22 (r2)
 }
 
 [BytecodeFunction: returnInFinally] {
-  Parameters: 0, Registers: 5
+  Parameters: 0, Registers: 6
      0: NewPromise r0
-     2: Mov r3, <scope>
-     5: LoadImmediate r4, 1
-     8: LoadImmediate r4, 2
-    11: LoadImmediate r1, 1
-    14: Mov r2, r4
+     2: Mov r4, <scope>
+     5: LoadImmediate r5, 1
+     8: LoadImmediate r5, 2
+    11: LoadImmediate r2, 1
+    14: Mov r3, r5
     17: Jump 5 (.L0)
-    19: LoadImmediate r1, 0
+    19: LoadImmediate r2, 0
   .L0:
-    22: Mov <scope>, r3
-    25: LoadImmediate r3, 3
-    28: LoadImmediate r3, 0
-    31: StrictEqual r3, r1, r3
-    35: JumpFalse r3, 5 (.L1)
-    38: Rethrow r2
+    22: Mov <scope>, r4
+    25: LoadImmediate r4, 3
+    28: LoadImmediate r4, 0
+    31: StrictEqual r4, r2, r4
+    35: JumpFalse r4, 5 (.L1)
+    38: Rethrow r3
   .L1:
-    40: ResolvePromise r0, r2
+    40: ResolvePromise r0, r3
     43: Ret r0
-    45: LoadUndefined r1
-    47: ResolvePromise r0, r1
+    45: LoadUndefined r2
+    47: ResolvePromise r0, r2
     50: Ret r0
-    52: RejectPromise r0, r1
+    52: RejectPromise r0, r2
     55: Ret r0
   Exception Handlers:
-    5-19 -> 19 (r2)
-    2-52 -> 52 (r1)
+    5-19 -> 19 (r3)
+    2-52 -> 52 (r2)
 }
 
 [BytecodeFunction: awaitDestination] {
-  Parameters: 0, Registers: 4
+  Parameters: 0, Registers: 5
      0: NewPromise r1
      2: LoadImmediate r0, 1
-     5: LoadImmediate r2, 2
-     8: Await r2, r3, r1, r2
-    13: JumpTrue r3, 5 (.L0)
-    16: Throw r2
+     5: LoadImmediate r3, 2
+     8: Await r3, r4, r1, r3
+    13: JumpTrue r4, 5 (.L0)
+    16: Throw r3
   .L0:
-    18: Mov r0, r2
-    21: LoadImmediate r2, 3
-    24: Await r2, r3, r1, r2
-    29: JumpTrue r3, 5 (.L1)
-    32: Throw r2
+    18: Mov r0, r3
+    21: LoadImmediate r3, 3
+    24: Await r3, r4, r1, r3
+    29: JumpTrue r4, 5 (.L1)
+    32: Throw r3
   .L1:
-    34: StoreGlobal r2, c0, k0
-    38: LoadImmediate r2, 4
-    41: Await r2, r3, r1, r2
-    46: JumpTrue r3, 5 (.L2)
-    49: Throw r2
+    34: StoreGlobal r3, c0, k0
+    38: LoadImmediate r3, 4
+    41: Await r3, r4, r1, r3
+    46: JumpTrue r4, 5 (.L2)
+    49: Throw r3
   .L2:
-    51: Neg r2, r2
-    54: LoadImmediate r2, 5
-    57: Await r2, r3, r1, r2
-    62: JumpTrue r3, 5 (.L3)
-    65: Throw r2
+    51: Neg r3, r3
+    54: LoadImmediate r3, 5
+    57: Await r3, r4, r1, r3
+    62: JumpTrue r4, 5 (.L3)
+    65: Throw r3
   .L3:
-    67: ResolvePromise r1, r2
+    67: ResolvePromise r1, r3
     70: Ret r1
-    72: RejectPromise r1, r2
+    72: RejectPromise r1, r3
     75: Ret r1
   Constant Table:
     0: [String: global]
   Exception Handlers:
-    2-72 -> 72 (r2)
+    2-72 -> 72 (r3)
 }
